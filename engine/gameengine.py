@@ -17,14 +17,6 @@ EDIBLE_DURATION = 5.0
 MAX_LIVES = 5
 
 
-#class GameState(Enum):
-
-#    PLAYING = 1
-#    PAUSED = 2
-#    LEVEL_WON = 3
-#    GAME_WON = 4
-#    GAME_OVER = 5
-
 class LevelData(NamedTuple):
 
     grid: Grid

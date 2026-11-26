@@ -6,7 +6,7 @@ from engine.models import Cell, Direction
 from engine.bfs import path_finding
 
 RESPAWN_DELAY = 5.0
-
+UNREACHABLE = 1000000
 class Player:
     def __init__(self, start_cell):
 
@@ -65,6 +65,9 @@ class Ghost:
 
         if self.state == GhostState.EATEN:
             return
+        if self.state == GhostState.FRIGHTENED:
+            self.run_away(grid, player_position)
+            return
         dest = self.get_target_cell(player_position)
 
         if dest is None:
@@ -93,6 +96,30 @@ class Ghost:
         chosen_direction, new_cell = random.choice(valid_moves)
         self.current_direction = chosen_direction
         self.position = new_cell
+
+
+    def run_away(self, grid, player_position):
+
+        moves = grid.open_neighbors(self.position)
+        if not moves:
+            return
+
+        best_direction, best_cell = moves[0]
+        best_score = -1
+        for direction, cell in moves:
+            if cell == player_position:
+                score = 0
+            else:
+                path = path_finding(grid, cell, player_position)
+                score = len(path) if path else UNREACHABLE
+            if best_score < score:
+                best_score = score
+                best_direction = direction
+                best_cell = cell
+
+        self.current_direction = best_direction
+        self.position = best_cell
+
 
     def change_state(self, new_state):
 
