@@ -6,6 +6,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+MIN_LEVEL_SIZE = 4
+
+
 @dataclass
 class LevelConfig:
     """Dimensions of a game level."""
@@ -56,27 +59,67 @@ class ConfigLoader:
             with open(filename, "r", encoding="utf-8") as file:
                 lines = [
                     line for line in file
-                    if not line.lstrip().startswith("#")
+                    if not line.lstrip().startswith(("#", "//"))
                 ]
 
             data: Any = json.loads("".join(lines))
 
             if not isinstance(data, dict):
-                print("Warning: Config must be a JSON object. Using defaults.")
+                print(
+                    "Warning: Config must be a JSON object. "
+                    "Using defaults."
+                )
                 return {}
 
             return data
+
         except FileNotFoundError:
-            raise ValueError(f"Configuration file not found: {filename}")
+            raise ValueError(
+                f"Configuration file not found: {filename}"
+            )
 
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
-            print(f"Warning: Cannot load {filename}: {error}. Using defaults.")
+            print(
+                f"Warning: Cannot load {filename}: {error}. "
+                "Using defaults."
+            )
             return {}
 
     @staticmethod
     def parse(data: dict[str, Any]) -> Config:
         """Validate known settings and retain defaults for invalid values."""
         config = Config()
+
+        # Validate the built-in default level
+        default_level = LevelConfig()
+
+        if (
+            type(default_level.width) is not int
+            or type(default_level.height) is not int
+            or default_level.width < MIN_LEVEL_SIZE
+            or default_level.height < MIN_LEVEL_SIZE
+        ):
+            raise ValueError(
+                "Invalid default level configuration."
+            )
+
+        # Validate the built-in default level list
+        if not config.levels:
+            raise ValueError(
+                "Default levels list cannot be empty."
+            )
+
+        for index, level in enumerate(config.levels, start=1):
+            if (
+                not isinstance(level, LevelConfig)
+                or type(level.width) is not int
+                or type(level.height) is not int
+                or level.width < MIN_LEVEL_SIZE
+                or level.height < MIN_LEVEL_SIZE
+            ):
+                raise ValueError(
+                    f"Invalid built-in default level {index}."
+                )
 
         numeric_fields = (
             ("lives", 1),
@@ -96,7 +139,9 @@ class ConfigLoader:
             if type(value) is int and value >= minimum:
                 setattr(config, name, value)
             else:
-                print(f"Warning: Invalid {name}. Using default.")
+                print(
+                    f"Warning: Invalid {name}. Using default."
+                )
 
         if "seed" in data:
             seed = data["seed"]
@@ -104,7 +149,9 @@ class ConfigLoader:
             if type(seed) is int:
                 config.seed = seed
             else:
-                print("Warning: Invalid seed. Using default.")
+                print(
+                    "Warning: Invalid seed. Using default."
+                )
 
         if "highscore_filename" in data:
             filename = data["highscore_filename"]
@@ -112,20 +159,28 @@ class ConfigLoader:
             if isinstance(filename, str) and filename.strip():
                 config.highscore_filename = filename
             else:
-                print("Warning: Invalid highscore_filename. Using default.")
+                print(
+                    "Warning: Invalid highscore_filename. "
+                    "Using default."
+                )
 
         if "level" in data:
             levels = data["level"]
 
             if not isinstance(levels, list) or not levels:
-                print("Warning: Invalid level list. Using defaults.")
+                print(
+                    "Warning: Invalid level list. "
+                    "Using defaults."
+                )
+
             else:
                 valid_levels: list[LevelConfig] = []
 
                 for index, level in enumerate(levels, start=1):
                     if not isinstance(level, dict):
                         print(
-                            f"Warning: Invalid level {index}. Using default."
+                            f"Warning: Invalid level {index}. "
+                            "Using default."
                         )
                         valid_levels.append(LevelConfig())
                         continue
@@ -136,17 +191,19 @@ class ConfigLoader:
                     if (
                         type(width) is not int
                         or type(height) is not int
-                        or width < 2
-                        or height < 2
+                        or width < MIN_LEVEL_SIZE
+                        or height < MIN_LEVEL_SIZE
                     ):
                         print(
-                            f"Warning: Invalid dimensions for level {index}. "
-                            "Using default."
+                            f"Warning: Invalid dimensions for "
+                            f"level {index}. Using default."
                         )
                         valid_levels.append(LevelConfig())
                         continue
 
-                    valid_levels.append(LevelConfig(width, height))
+                    valid_levels.append(
+                        LevelConfig(width, height)
+                    )
 
                 config.levels = valid_levels
 
@@ -155,4 +212,6 @@ class ConfigLoader:
     @staticmethod
     def load_config(filename: str) -> Config:
         """Read a file and return validated settings."""
-        return ConfigLoader.parse(ConfigLoader.load(filename))
+        return ConfigLoader.parse(
+            ConfigLoader.load(filename)
+        )
