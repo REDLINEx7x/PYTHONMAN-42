@@ -12,18 +12,6 @@ MAX_DT = 0.2
 PLAYER_INTERVAL = 0.15
 GHOST_INTERVAL = 0.2
 GHOST_EDIBLE_INTERVAL = 0.4
-SPEED_FACTOR = 1
-EDIBLE_DURATION = 5.0
-MAX_LIVES = 5
-
-
-#class GameState(Enum):
-
-#    PLAYING = 1
-#    PAUSED = 2
-#    LEVEL_WON = 3
-#    GAME_WON = 4
-#    GAME_OVER = 5
 
 class LevelData(NamedTuple):
 
@@ -123,7 +111,8 @@ class Engine:
                 if ghost.state == GhostState.FRIGHTENED:
                     ghost.change_state(GhostState.CHASE)
         for ghost in self.ghosts:
-            ghost.tick_respawn(dt)
+
+            ghost.tick_respawn(dt, self.edible_timer > 0)
         self.player_accumulator += dt
         self.ghost_accumulator += dt
         player_interval = PLAYER_INTERVAL

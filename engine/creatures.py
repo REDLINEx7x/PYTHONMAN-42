@@ -104,7 +104,15 @@ class Ghost:
         if not moves:
             return
 
-        best_direction, best_cell = moves[0]
+        # Keep moving through corridors; reverse only at a dead end.
+        forward_moves = [
+            move for move in moves
+            if move[0] != self.current_direction.opposite
+        ]
+        if forward_moves:
+            moves = forward_moves
+
+        best_moves = []
         best_score = -1
         for direction, cell in moves:
             if cell == player_position:
@@ -114,9 +122,12 @@ class Ghost:
                 score = len(path) if path else UNREACHABLE
             if best_score < score:
                 best_score = score
-                best_direction = direction
-                best_cell = cell
+                best_moves = [(direction, cell)]
+            elif score == best_score:
+                best_moves.append((direction, cell))
 
+        # Break ties independently so overlapping ghosts can split up.
+        best_direction, best_cell = random.choice(best_moves)
         self.current_direction = best_direction
         self.position = best_cell
 
@@ -132,7 +143,7 @@ class Ghost:
         self.respawn_timer = RESPAWN_DELAY
 
 
-    def tick_respawn(self, dt: float) -> None:
+    def tick_respawn(self, dt: float, is_edible: bool) -> None:
         """Advance the respawn countdown by dt seconds.
 
         Does nothing unless the ghost is eaten. When the countdown
@@ -146,7 +157,10 @@ class Ghost:
         self.respawn_timer = max(0.0, self.respawn_timer - dt)
         if self.respawn_timer == 0.0:
             self.position = self.home_corner
-            self.change_state(GhostState.CHASE)
+            if is_edible:
+                self.change_state(GhostState.FRIGHTENED)
+            else:
+                self.change_state(GhostState.CHASE)
 
 
     def reset(self) -> None:
