@@ -1,20 +1,21 @@
 import random
 from enum import Enum
 from typing import NamedTuple
-from engine.models import Cell, GameState
+from engine.models import Cell, GameState, Direction
 from engine.creatures import Player, Ghost, GhostState
 from engine.snapshot import GameSnapshot
 from engine.grid import Grid
 from engine.adapter import _generate_grid
 from engine.errors import EngineError, GridError
+from typing import Final
 
-MAX_DT = 0.2
-PLAYER_INTERVAL = 0.15
-GHOST_INTERVAL = 0.2
-GHOST_EDIBLE_INTERVAL = 0.4
-SPEED_FACTOR = 1
-EDIBLE_DURATION = 5.0
-MAX_LIVES = 5
+MAX_DT: Final = 0.1
+PLAYER_INTERVAL: Final = 0.2
+GHOST_INTERVAL: Final = 0.2
+GHOST_EDIBLE_INTERVAL: Final = 0.3
+SPEED_FACTOR: Final = 0.5
+EDIBLE_DURATION: Final = 5.0
+MAX_LIVES: Final = 9
 
 class LevelData(NamedTuple):
 
@@ -114,7 +115,6 @@ class Engine:
                 if ghost.state == GhostState.FRIGHTENED:
                     ghost.change_state(GhostState.CHASE)
         for ghost in self.ghosts:
-
             ghost.tick_respawn(dt, self.edible_timer > 0)
         self.player_accumulator += dt
         self.ghost_accumulator += dt
@@ -220,6 +220,13 @@ class Engine:
             self._load_level(self.level + 1)
 
 
+    def get_player_step_progress(self) -> float:
+        """Return interpolation progress for the last committed player step."""
+        interval = PLAYER_INTERVAL
+        if self.speed:
+            interval *= SPEED_FACTOR
+        return max(0.0, min(1.0, self.player_accumulator / interval))
+
     def get_snapshot(self):
 
         ghosts_data = [(g.position, g.state) for g in self.ghosts]
@@ -229,6 +236,8 @@ class Engine:
                             level=self.level,
                             level_timeout=self.level_timer,
                             pacu_position=self.pacu.position,
+                            pacu_previous_position=self.pacu.previous_position,
+                            player_step_progress=self.get_player_step_progress(),
                             pacu_direction=self.pacu.current_direction,
                             ghosts=ghosts_data,
                             pacgums=frozenset(self.pacgums),
@@ -239,9 +248,19 @@ class Engine:
                             speed=self.speed,
                             )
 
-    def set_direction(self, direction):
-        if self.pacu and self.state == GameState.PLAYING:
-            self.pacu.wanted_direction = direction
+    def set_direction(self, direction: Direction | None) -> None:
+        """Pass the player's requested heading to the Player.
+
+        Ignores None and ignores input while the game is not running.
+
+        Raises:
+            InvalidInputError: if direction is neither None nor a Direction.
+        """
+        if direction is not None and not isinstance(direction, Direction):
+            raise InvalidInputError(f"Not a direction: {direction!r}")
+        if self.state != GameState.PLAYING:
+            return
+        self.pacu.set_next_direction(direction)
 
     def toggle_invincible(self):
         self.invincible = not self.invincible

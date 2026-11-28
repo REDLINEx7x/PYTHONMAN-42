@@ -8,3 +8,6 @@ class GridError(EngineError):
 
 class MazeAdapterError(EngineError):
     """Raised when maze generation or raw table validation fails."""
+
+class InvalidInputError(Exception):
+    """Raised when the shell sends the engine something invalid."""

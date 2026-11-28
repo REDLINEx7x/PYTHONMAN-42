@@ -4,6 +4,8 @@ from engine.models import Cell, Direction
 from engine.grid import Grid
 from engine.models import Cell, Direction
 from engine.bfs import path_finding
+import inspect
+from engine.errors import InvalidInputError   # add this class to errors.py
 
 RESPAWN_DELAY = 5.0
 UNREACHABLE = 1000000
@@ -12,15 +14,21 @@ class Player:
 
         self.start_cell: Cell = start_cell
         self.position: Cell = start_cell
+        self.previous_position: Cell = start_cell
         self.current_direction: Direction | None = None
         self.wanted_direction: Direction | None = None
 
-    def set_next_direction(self, direction):
+    def set_next_direction(self, direction: Direction | None) -> None:
+        """Remember the requested heading; None is ignored."""
+        caller = inspect.stack()[2]
+        print(f"set_next_direction({direction}) "
+        f"from {caller.function} line {caller.lineno}")
         if direction is None:
             return
-        self. wanted_direction = direction
+        self.wanted_direction = direction
 
     def update_position(self, grid):
+        self.previous_position = self.position
         wanted = self.wanted_direction
         if wanted is not None and grid.can_move(self.position, wanted):
             self.current_direction = wanted
@@ -34,6 +42,7 @@ class Player:
 
     def reset(self):
         self.position  = self.start_cell
+        self.previous_position = self.start_cell
         self.current_direction = None
         self.wanted_direction = None
 
@@ -130,6 +139,7 @@ class Ghost:
         best_direction, best_cell = random.choice(best_moves)
         self.current_direction = best_direction
         self.position = best_cell
+
 
 
     def change_state(self, new_state):
