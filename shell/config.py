@@ -7,6 +7,7 @@ from typing import Any
 
 
 MIN_LEVEL_SIZE = 4
+MIN_LEVEL_COUNT = 10
 
 
 @dataclass
@@ -104,9 +105,9 @@ class ConfigLoader:
             )
 
         # Validate the built-in default level list
-        if not config.levels:
+        if len(config.levels) < MIN_LEVEL_COUNT:
             raise ValueError(
-                "Default levels list cannot be empty."
+                "Default levels list must contain at least 10 levels."
             )
 
         for index, level in enumerate(config.levels, start=1):
@@ -203,6 +204,17 @@ class ConfigLoader:
 
                     valid_levels.append(
                         LevelConfig(width, height)
+                    )
+                if len(valid_levels) < MIN_LEVEL_COUNT:
+                    print(
+                        "Warning: At least 10 levels are required. "
+                        "Adding missing default levels."
+                    )
+
+                    valid_levels.extend(
+                        config.levels[
+                            len(valid_levels):MIN_LEVEL_COUNT
+                        ]
                     )
 
                 config.levels = valid_levels
