@@ -68,16 +68,3 @@ alphanumeric characters or spaces"
                 json.dump(self.scores, file, indent=4)
         except OSError as error:
             print(f"Warning: Cannot save highscores: {error}")
-
-
-if __name__ == "__main__":
-    manager = HighscoreManager("highscores.json")
-
-    manager.add("Hicham", 100)
-    manager.add("Ghost", 2000)
-    manager.save()
-
-    new_manager = HighscoreManager("highscores.json")
-    new_manager.load()
-
-    print(new_manager.scores)
