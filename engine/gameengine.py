@@ -1,13 +1,13 @@
 import random
-from enum import Enum
-from typing import NamedTuple
-from engine.models import Cell, GameState, Direction
-from engine.creatures import Player, Ghost, GhostState
+from typing import Final, NamedTuple, Protocol, Sequence
+
+from engine.models import Cell, Direction, GameState
+from engine.creatures import Ghost, GhostState, Player
 from engine.snapshot import GameSnapshot
 from engine.grid import Grid
 from engine.adapter import _generate_grid
-from engine.errors import EngineError, GridError
-from typing import Final
+from engine.errors import GridError, InvalidInputError
+
 
 MAX_DT: Final = 0.1
 PLAYER_INTERVAL: Final = 0.2
@@ -17,16 +17,36 @@ SPEED_FACTOR: Final = 0.5
 EDIBLE_DURATION: Final = 5.0
 MAX_LIVES: Final = 9
 
-class LevelData(NamedTuple):
 
+class LevelSettings(Protocol):
+    """Level dimensions required by the engine."""
+
+    width: int
+    height: int
+
+
+class EngineConfig(Protocol):
+    """Configuration values used by the game engine."""
+
+    lives: int
+    levels: Sequence[LevelSettings]
+    seed: int
+    level_timeout: float
+    points_per_pacgum: int
+    points_per_super_pacgum: int
+    points_per_ghost: int
+
+
+class LevelData(NamedTuple):
     grid: Grid
     player: Player
     ghosts: list[Ghost]
     pacgums: set[Cell]
     supergums: set[Cell]
 
+
 class Engine:
-    def __init__(self, config,) -> None:
+    def __init__(self, config: EngineConfig) -> None:
         self.config = config
 
         if self.config.lives < 1:
@@ -37,8 +57,8 @@ class Engine:
         self._rng = random.Random()
         self.score: int = 0
         self.level: int = 1
-        self.lives: int = config.lives
-        self.state = GameState.PLAYING
+        self.lives: int = self.config.lives
+        self.state: GameState = GameState.PLAYING
 
         data = self._build_level(self.level)
         self.grid: Grid = data.grid
@@ -54,13 +74,8 @@ class Engine:
         self.speed: bool = False
         self.freeze: bool = False
         self.invincible: bool = False
-        # self.skip_level: bool = False
-        # self.extra_life: bool = False
-
-
 
     def _build_level(self, level: int) -> LevelData:
-
         level_config = self.config.levels[level - 1]
         if level == 1:
             seed = self.config.seed
@@ -85,7 +100,6 @@ class Engine:
         return LevelData(grid, player, ghosts, pacgums, supergums)
 
     def _load_level(self, level: int) -> None:
-
         data = self._build_level(level)
         self.level = level
         self.grid = data.grid
@@ -99,9 +113,7 @@ class Engine:
         self.ghost_accumulator = 0.0
         self.state = GameState.PLAYING
 
-
-    def dt_update(self, dt):
-
+    def dt_update(self, dt: float) -> None:
         if dt <= 0:
             return
         if self.state != GameState.PLAYING:
@@ -125,8 +137,10 @@ class Engine:
         if self.edible_timer > 0:
             ghost_interval = GHOST_EDIBLE_INTERVAL
 
-        while (self.state == GameState.PLAYING
-            and self.player_accumulator >= player_interval):
+        while (
+            self.state == GameState.PLAYING
+            and self.player_accumulator >= player_interval
+        ):
             self.player_accumulator -= player_interval
             self._move_player()
         if self.state != GameState.PLAYING:
@@ -135,8 +149,10 @@ class Engine:
         if self.freeze:
             self.ghost_accumulator = 0.0
 
-        while (self.state == GameState.PLAYING
-            and self.ghost_accumulator >= ghost_interval):
+        while (
+            self.state == GameState.PLAYING
+            and self.ghost_accumulator >= ghost_interval
+        ):
             self.ghost_accumulator -= ghost_interval
             self._move_ghosts()
         if self.state != GameState.PLAYING:
@@ -147,9 +163,7 @@ class Engine:
         if self.level_timer <= 0:
             self._lose_life()
 
-
-    def _move_player(self):
-
+    def _move_player(self) -> None:
         self.pacu.update_position(self.grid)
         if self.pacu.position in self.pacgums:
             self.pacgums.remove(self.pacu.position)
@@ -161,12 +175,9 @@ class Engine:
             for ghost in self.ghosts:
                 if ghost.state != GhostState.EATEN:
                     ghost.change_state(GhostState.FRIGHTENED)
-        #for ghost in self.ghosts:
-        #    if ghost.position == self.pacu.position:
-        if self._check_win():
-            return
         self._handle_collisions()
-
+        if self.state == GameState.PLAYING:
+            self._check_win()
 
     def _move_ghosts(self) -> None:
         for ghost in self.ghosts:
@@ -174,9 +185,7 @@ class Engine:
             if self._handle_collisions():
                 return
 
-
     def _handle_collisions(self) -> bool:
-
         here = [g for g in self.ghosts if g.position == self.pacu.position]
         for ghost in here:
             if ghost.state == GhostState.FRIGHTENED:
@@ -189,7 +198,6 @@ class Engine:
                 self._lose_life()
                 return True
         return False
-
 
     def _lose_life(self) -> None:
         self.lives -= 1
@@ -204,7 +212,6 @@ class Engine:
         self.player_accumulator = 0.0
         self.ghost_accumulator = 0.0
 
-
     def _check_win(self) -> bool:
         if self.pacgums or self.supergums:
             return False
@@ -214,11 +221,9 @@ class Engine:
             self.state = GameState.LEVEL_WON
         return True
 
-
     def continue_game(self) -> None:
         if self.state == GameState.LEVEL_WON:
             self._load_level(self.level + 1)
-
 
     def get_player_step_progress(self) -> float:
         """Return interpolation progress for the last committed player step."""
@@ -227,26 +232,26 @@ class Engine:
             interval *= SPEED_FACTOR
         return max(0.0, min(1.0, self.player_accumulator / interval))
 
-    def get_snapshot(self):
-
+    def get_snapshot(self) -> GameSnapshot:
         ghosts_data = [(g.position, g.state) for g in self.ghosts]
-        return GameSnapshot(state=self.state,
-                            score=self.score,
-                            lives=self.lives,
-                            level=self.level,
-                            level_timeout=self.level_timer,
-                            pacu_position=self.pacu.position,
-                            pacu_previous_position=self.pacu.previous_position,
-                            player_step_progress=self.get_player_step_progress(),
-                            pacu_direction=self.pacu.current_direction,
-                            ghosts=ghosts_data,
-                            pacgums=frozenset(self.pacgums),
-                            supergums=frozenset(self.supergums),
-                            edible_timer=self.edible_timer,
-                            invincible=self.invincible,
-                            freeze=self.freeze,
-                            speed=self.speed,
-                            )
+        return GameSnapshot(
+            state=self.state,
+            score=self.score,
+            lives=self.lives,
+            level=self.level,
+            level_timeout=self.level_timer,
+            pacu_position=self.pacu.position,
+            pacu_previous_position=self.pacu.previous_position,
+            player_step_progress=self.get_player_step_progress(),
+            pacu_direction=self.pacu.current_direction,
+            ghosts=ghosts_data,
+            pacgums=frozenset(self.pacgums),
+            supergums=frozenset(self.supergums),
+            edible_timer=self.edible_timer,
+            invincible=self.invincible,
+            freeze=self.freeze,
+            speed=self.speed,
+        )
 
     def set_direction(self, direction: Direction | None) -> None:
         """Pass the player's requested heading to the Player.
@@ -262,13 +267,13 @@ class Engine:
             return
         self.pacu.set_next_direction(direction)
 
-    def toggle_invincible(self):
+    def toggle_invincible(self) -> None:
         self.invincible = not self.invincible
 
-    def toggle_freeze(self):
+    def toggle_freeze(self) -> None:
         self.freeze = not self.freeze
 
-    def toggle_speed(self):
+    def toggle_speed(self) -> None:
         self.speed = not self.speed
 
     def add_extra_life(self) -> None:
@@ -294,11 +299,11 @@ class Engine:
         if self.lives > 3:
             self.lives = 3
 
-    def pause_game(self):
+    def pause_game(self) -> None:
         if self.state == GameState.PLAYING:
             self.state = GameState.PAUSED
 
-    def resume_game(self):
+    def resume_game(self) -> None:
         if self.state == GameState.PAUSED:
             self.state = GameState.PLAYING
 
@@ -308,15 +313,13 @@ class Engine:
 
         while stack:
             current = stack.pop()
-            for _ ,neighbor in grid.open_neighbors(current):
+            for _, neighbor in grid.open_neighbors(current):
                 if neighbor not in reachable:
                     reachable.add(neighbor)
                     stack.append(neighbor)
         return reachable
 
-
-    def _find_open_centre(self, grid) -> Cell:
-
+    def _find_open_centre(self, grid: Grid) -> Cell:
         center = grid.get_center()
         if grid.walls_here(center) < 15:
             return center
@@ -334,4 +337,3 @@ class Engine:
         if best_cell is None:
             raise GridError("Maze has no open cells for Pacu to spawn")
         return best_cell
-

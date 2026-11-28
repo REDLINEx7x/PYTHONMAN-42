@@ -2,9 +2,8 @@
 
 from enum import IntEnum, Enum
 from typing import NamedTuple
-#from dataclasses import dataclass
 
-#@dataclass(frozen=True)
+
 class Cell(NamedTuple):
     """A position in the maze.
 

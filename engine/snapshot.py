@@ -1,8 +1,9 @@
 
 from dataclasses import dataclass
-from typing import Tuple, List, FrozenSet
-from engine.models import Cell, Direction, GameState
+
 from engine.creatures import GhostState
+from engine.models import Cell, Direction, GameState
+
 
 @dataclass(frozen=True)
 class GameSnapshot:
@@ -11,13 +12,13 @@ class GameSnapshot:
     lives: int
     level: int
     level_timeout: float
-    pacu_position: Tuple[int, int]
+    pacu_position: Cell
     pacu_direction: Direction | None
-    ghosts: List[Tuple[Tuple[int, int], GhostState]]
-    pacgums: FrozenSet[Tuple[int, int]]
-    supergums: FrozenSet[Tuple[int, int]]
+    ghosts: list[tuple[Cell, GhostState]]
+    pacgums: frozenset[Cell]
+    supergums: frozenset[Cell]
     edible_timer: float
-    pacu_previous_position: Tuple[int, int]
+    pacu_previous_position: Cell
     player_step_progress: float
     invincible: bool = False
     freeze: bool = False

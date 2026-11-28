@@ -1,33 +1,29 @@
 import random
 from enum import Enum
+
 from engine.models import Cell, Direction
 from engine.grid import Grid
-from engine.models import Cell, Direction
 from engine.bfs import path_finding
-import inspect
-from engine.errors import InvalidInputError   # add this class to errors.py
 
 RESPAWN_DELAY = 5.0
 UNREACHABLE = 1000000
-class Player:
-    def __init__(self, start_cell):
 
-        self.start_cell: Cell = start_cell
-        self.position: Cell = start_cell
-        self.previous_position: Cell = start_cell
+
+class Player:
+    def __init__(self, start_cell: Cell) -> None:
+        self.start_cell = start_cell
+        self.position = start_cell
+        self.previous_position = start_cell
         self.current_direction: Direction | None = None
         self.wanted_direction: Direction | None = None
 
     def set_next_direction(self, direction: Direction | None) -> None:
         """Remember the requested heading; None is ignored."""
-        caller = inspect.stack()[2]
-        print(f"set_next_direction({direction}) "
-        f"from {caller.function} line {caller.lineno}")
         if direction is None:
             return
         self.wanted_direction = direction
 
-    def update_position(self, grid):
+    def update_position(self, grid: Grid) -> None:
         self.previous_position = self.position
         wanted = self.wanted_direction
         if wanted is not None and grid.can_move(self.position, wanted):
@@ -40,38 +36,36 @@ class Player:
         else:
             self.current_direction = None
 
-    def reset(self):
-        self.position  = self.start_cell
+    def reset(self) -> None:
+        self.position = self.start_cell
         self.previous_position = self.start_cell
         self.current_direction = None
         self.wanted_direction = None
 
 
 class GhostState(Enum):
-
     CHASE = 1
     FRIGHTENED = 2
     EATEN = 3
 
 
 class Ghost:
-    def __init__(self, spawn_cell, home_corner):
-
+    def __init__(self, spawn_cell: Cell, home_corner: Cell) -> None:
         self.spawn_cell = spawn_cell
         self.home_corner = home_corner
         self.position = spawn_cell
         self.state = GhostState.CHASE
         self.current_direction = Direction.NORTH
-        self.respawn_timer: float = 0.0
+        self.respawn_timer = 0.0
 
-    def get_target_cell(self, player_position):
-
+    def get_target_cell(self, player_position: Cell) -> Cell | None:
         if self.state == GhostState.CHASE:
             return player_position
+        return None
 
-
-    def update_position(self, grid, player_position):
-
+    def update_position(
+        self, grid: Grid, player_position: Cell
+    ) -> None:
         if self.state == GhostState.EATEN:
             return
         if self.state == GhostState.FRIGHTENED:
@@ -86,7 +80,9 @@ class Ghost:
             path = path_finding(grid, self.position, dest)
             if path:
                 self.current_direction = path[0]
-                self.position = grid.neighbor(self.position, self.current_direction)
+                self.position = grid.neighbor(
+                    self.position, self.current_direction
+                )
 
     def _wander(self, grid: Grid) -> None:
         """Take one random step, avoiding a U-turn when possible.
@@ -106,9 +102,7 @@ class Ghost:
         self.current_direction = chosen_direction
         self.position = new_cell
 
-
-    def run_away(self, grid, player_position):
-
+    def run_away(self, grid: Grid, player_position: Cell) -> None:
         moves = grid.open_neighbors(self.position)
         if not moves:
             return
@@ -140,18 +134,13 @@ class Ghost:
         self.current_direction = best_direction
         self.position = best_cell
 
-
-
-    def change_state(self, new_state):
-
+    def change_state(self, new_state: GhostState) -> None:
         self.state = new_state
-
 
     def ghost_die(self) -> None:
         self.change_state(GhostState.EATEN)
         self.position = self.home_corner
         self.respawn_timer = RESPAWN_DELAY
-
 
     def tick_respawn(self, dt: float, is_edible: bool) -> None:
         """Advance the respawn countdown by dt seconds.
@@ -172,9 +161,7 @@ class Ghost:
             else:
                 self.change_state(GhostState.CHASE)
 
-
     def reset(self) -> None:
         self.position = self.home_corner
         self.respawn_timer = 0.0
         self.change_state(GhostState.CHASE)
-
