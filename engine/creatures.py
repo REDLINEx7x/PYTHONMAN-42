@@ -57,6 +57,8 @@ class Ghost:
         self.state = GhostState.CHASE
         self.current_direction = Direction.NORTH
         self.respawn_timer = 0.0
+        self.accuracy = accuracy
+        self.rng = rng
 
     def get_target_cell(self, player_position: Cell) -> Cell | None:
         if self.state == GhostState.CHASE:
@@ -77,12 +79,16 @@ class Ghost:
             self._wander(grid)
 
         else:
-            path = path_finding(grid, self.position, dest)
-            if path:
-                self.current_direction = path[0]
-                self.position = grid.neighbor(
-                    self.position, self.current_direction
-                )
+            if self.rng.random() < self.accuracy:
+
+                path = path_finding(grid, self.position, dest)
+                if path:
+                    self.current_direction = path[0]
+                    self.position = grid.neighbor(
+                        self.position, self.current_direction
+                    )
+                    return
+            self._wander(grid)
 
     def _wander(self, grid: Grid) -> None:
         """Take one random step, avoiding a U-turn when possible.
@@ -98,7 +104,7 @@ class Ghost:
         if not valid_moves:
             valid_moves = moves
 
-        chosen_direction, new_cell = random.choice(valid_moves)
+        chosen_direction, new_cell = self.rng.random(valid_moves)
         self.current_direction = chosen_direction
         self.position = new_cell
 
@@ -130,7 +136,7 @@ class Ghost:
                 best_moves.append((direction, cell))
 
         # Break ties independently so overlapping ghosts can split up.
-        best_direction, best_cell = random.choice(best_moves)
+        best_direction, best_cell = self.rng.random(best_moves)
         self.current_direction = best_direction
         self.position = best_cell
 

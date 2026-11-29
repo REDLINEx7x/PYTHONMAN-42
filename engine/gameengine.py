@@ -1,18 +1,16 @@
 import random
 from typing import Final, NamedTuple, Protocol, Sequence
-
 from engine.models import Cell, Direction, GameState
 from engine.creatures import Ghost, GhostState, Player
 from engine.snapshot import GameSnapshot
 from engine.grid import Grid
 from engine.adapter import _generate_grid
 from engine.errors import GridError, InvalidInputError
-
+from engine.difficulty import DifficultyProfile, compute_difficulty_profile
 
 MAX_DT: Final = 0.1
 PLAYER_INTERVAL: Final = 0.2
-GHOST_INTERVAL: Final = 0.2
-GHOST_EDIBLE_INTERVAL: Final = 0.3
+GHOST_EDIBLE_SLOWDOWN: Final = 2.0
 SPEED_FACTOR: Final = 0.5
 EDIBLE_DURATION: Final = 5.0
 MAX_LIVES: Final = 9
@@ -43,6 +41,7 @@ class LevelData(NamedTuple):
     ghosts: list[Ghost]
     pacgums: set[Cell]
     supergums: set[Cell]
+    difficulty: DifficultyProfile
 
 
 class Engine:
@@ -66,6 +65,7 @@ class Engine:
         self.ghosts: list[Ghost] = data.ghosts
         self.pacgums: set[Cell] = data.pacgums
         self.supergums: set[Cell] = data.supergums
+        self.difficulty: DifficultyProfile = data.difficulty
 
         self.level_timer: float = config.level_timeout
         self.edible_timer: float = 0.0
@@ -84,7 +84,8 @@ class Engine:
         grid = _generate_grid(level_config.width, level_config.height, seed)
         player = Player(self._find_open_centre(grid))
         corners = grid.get_corners()
-        ghosts = [Ghost(spawn_cell=c, home_corner=c) for c in corners]
+        difficulty = compute_difficulty_profile(level - 1, len(self.config.levels))
+        ghosts = [Ghost(spawn_cell=c, home_corner=c, accuracy=difficulty.accuracy, rng=self._rng) for c in corners]
 
         pacgums: set[Cell] = set()
         supergums: set[Cell] = set()
@@ -97,7 +98,7 @@ class Engine:
             else:
                 pacgums.add(cell)
 
-        return LevelData(grid, player, ghosts, pacgums, supergums)
+        return LevelData(grid, player, ghosts, pacgums, supergums, difficulty)
 
     def _load_level(self, level: int) -> None:
         data = self._build_level(level)
@@ -112,6 +113,7 @@ class Engine:
         self.player_accumulator = 0.0
         self.ghost_accumulator = 0.0
         self.state = GameState.PLAYING
+        self.difficulty = data.difficulty
 
     def dt_update(self, dt: float) -> None:
         if dt <= 0:
@@ -133,10 +135,9 @@ class Engine:
         player_interval = PLAYER_INTERVAL
         if self.speed:
             player_interval *= SPEED_FACTOR
-        ghost_interval = GHOST_INTERVAL
-        if self.edible_timer > 0:
-            ghost_interval = GHOST_EDIBLE_INTERVAL
-
+        #ghost_interval = self.difficulty.ghost_step_time
+        #if self.edible_timer > 0:
+        #    ghost_interval = self.difficulty.ghost_step_time * GHOST_EDIBLE_SLOWDOWN
         while (
             self.state == GameState.PLAYING
             and self.player_accumulator >= player_interval
@@ -148,6 +149,10 @@ class Engine:
 
         if self.freeze:
             self.ghost_accumulator = 0.0
+
+        ghost_interval = self.difficulty.ghost_step_time
+        if self.edible_timer > 0:
+            ghost_interval *= GHOST_EDIBLE_SLOWDOWN
 
         while (
             self.state == GameState.PLAYING
