@@ -15,6 +15,8 @@ class GameSnapshot:
     pacu_position: Cell
     pacu_direction: Direction | None
     ghosts: list[tuple[Cell, GhostState]]
+    ghost_interval: float
+    edible_interval: float
     pacgums: frozenset[Cell]
     supergums: frozenset[Cell]
     edible_timer: float
