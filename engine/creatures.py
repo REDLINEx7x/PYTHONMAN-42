@@ -1,6 +1,4 @@
-import random
 from enum import Enum
-
 from engine.models import Cell, Direction
 from engine.grid import Grid
 from engine.bfs import path_finding
@@ -50,7 +48,9 @@ class GhostState(Enum):
 
 
 class Ghost:
-    def __init__(self, spawn_cell: Cell, home_corner: Cell, rng ,accuracy) -> None:
+    def __init__(
+        self, spawn_cell: Cell, home_corner: Cell, rng, accuracy
+    ) -> None:
         self.spawn_cell = spawn_cell
         self.home_corner = home_corner
         self.position = spawn_cell
@@ -104,7 +104,7 @@ class Ghost:
         if not valid_moves:
             valid_moves = moves
 
-        chosen_direction, new_cell = self.rng.random(valid_moves)
+        chosen_direction, new_cell = self.rng.choice(valid_moves)
         self.current_direction = chosen_direction
         self.position = new_cell
 
@@ -136,7 +136,7 @@ class Ghost:
                 best_moves.append((direction, cell))
 
         # Break ties independently so overlapping ghosts can split up.
-        best_direction, best_cell = self.rng.random(best_moves)
+        best_direction, best_cell = self.rng.choice(best_moves)
         self.current_direction = best_direction
         self.position = best_cell
 
@@ -145,7 +145,7 @@ class Ghost:
 
     def ghost_die(self) -> None:
         self.change_state(GhostState.EATEN)
-        self.position = self.home_corner
+        # self.position = self.home_corner
         self.respawn_timer = RESPAWN_DELAY
 
     def tick_respawn(self, dt: float, is_edible: bool) -> None:
