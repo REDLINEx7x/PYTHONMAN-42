@@ -9,10 +9,6 @@ from engine.gameengine import Engine
 from engine.models import Direction
 from engine.gameengine import GameState
 from pathlib import Path
-from engine.gameengine import (
-    GHOST_INTERVAL,
-    GHOST_EDIBLE_INTERVAL,
-)
 from engine.snapshot import GameSnapshot
 
 from .screens.menu_screen import MenuScreen
@@ -168,10 +164,10 @@ class Renderer:
         )
 
         # Draw ghosts
-        ghost_interval = GHOST_INTERVAL
+        ghost_interval = snapshot.ghost_interval
 
         if self.engine.edible_timer > 0:
-            ghost_interval = GHOST_EDIBLE_INTERVAL
+            ghost_interval = snapshot.edible_interval
 
         self.game_renderer.draw_ghosts(
             snapshot.ghosts,
