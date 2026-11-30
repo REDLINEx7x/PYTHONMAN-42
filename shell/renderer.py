@@ -356,16 +356,16 @@ class Renderer:
         col_diff = current_col - previous_col
 
         if (row_diff, col_diff) == (-1, 0):
-            self.facing_direction = Direction.NORTH
+            return Direction.NORTH
 
         elif (row_diff, col_diff) == (1, 0):
-            self.facing_direction = Direction.SOUTH
+            return Direction.SOUTH
 
         elif (row_diff, col_diff) == (0, -1):
-            self.facing_direction = Direction.WEST
+            return Direction.WEST
 
         elif (row_diff, col_diff) == (0, 1):
-            self.facing_direction = Direction.EAST
+            return Direction.EAST
 
         return self.facing_direction
 
@@ -495,15 +495,19 @@ class Renderer:
                                 self.engine.resume_game()
                         elif not self.is_paused:
                             if event.key in (pygame.K_UP, pygame.K_w):
+                                self.facing_direction = Direction.NORTH
                                 self.engine.set_direction(Direction.NORTH)
 
                             elif event.key in (pygame.K_DOWN, pygame.K_s):
+                                self.facing_direction = Direction.SOUTH
                                 self.engine.set_direction(Direction.SOUTH)
 
                             elif event.key in (pygame.K_LEFT, pygame.K_a):
+                                self.facing_direction = Direction.WEST
                                 self.engine.set_direction(Direction.WEST)
 
                             elif event.key in (pygame.K_RIGHT, pygame.K_d):
+                                self.facing_direction = Direction.EAST
                                 self.engine.set_direction(Direction.EAST)
 
                             elif event.key in (
