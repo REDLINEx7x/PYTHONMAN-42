@@ -3,8 +3,6 @@ import pygame
 from shell.highscores import HighscoreManager
 from shell.config import Config
 from shell.rendering.game_renderer import GameRenderer
-from mazegenerator import MazeGenerator
-from engine.grid import Grid
 from engine.gameengine import Engine
 from engine.models import Direction
 from engine.gameengine import GameState
@@ -74,15 +72,6 @@ class Renderer:
         self.clock = pygame.time.Clock()
 
         self.game_renderer = GameRenderer(self.screen)
-
-        generator = MazeGenerator(
-            size=(15, 15),
-            perfect=False,
-            seed=42,
-        )
-        generator.generate(seed=42)
-
-        self.grid = Grid(15, 15, generator.maze)
 
         # Application state
         self.current_screen = "menu"

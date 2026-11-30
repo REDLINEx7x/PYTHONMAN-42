@@ -16,5 +16,5 @@ def _generate_grid(width: int, height: int, seed: int) -> Grid:
         return Grid(width=width, height=height, cells=cells)
     except Exception as exc:
         raise MazeAdapterError(
-            f"Maze failed ({width}x{height}, seed={seed})"
+            f"Maze generation failed ({width}x{height}, seed={seed}): {exc}"
         ) from exc

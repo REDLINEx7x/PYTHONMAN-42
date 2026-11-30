@@ -3,6 +3,7 @@
 import sys
 
 import pygame
+from engine.errors import EngineError
 from shell.config import ConfigLoader
 from shell.renderer import Renderer
 
@@ -20,6 +21,8 @@ def main() -> None:
     try:
         renderer = Renderer(config)
         renderer.run()
+    except EngineError as error:
+        print(f"Error: Cannot continue the game: {error}", file=sys.stderr)
     except KeyboardInterrupt:
         print("\nProgram interrupted by user.")
     finally:

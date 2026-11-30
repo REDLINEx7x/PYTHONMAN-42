@@ -6,7 +6,7 @@ EASIEST_ACCURACY: Final[float] = 0.25
 HARDEST_ACCURACY: Final[float] = 0.90
 
 EASIEST_GHOST_STEP_TIME: Final[float] = 0.35
-HARDEST_GHOST_STEP_TIME: Final[float] = 0.2  # Matches PLAYER_INTERVAL (0.15s)
+HARDEST_GHOST_STEP_TIME: Final[float] = 0.2 
 GHOST_STEP_FLOOR: Final[float] = 0.12
 
 EASIEST_HUNTERS: Final[int] = 1
