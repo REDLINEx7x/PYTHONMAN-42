@@ -239,6 +239,7 @@ class Engine:
 
     def get_snapshot(self) -> GameSnapshot:
         ghosts_data = [(g.position, g.state) for g in self.ghosts]
+        edible_int = self.difficulty.ghost_step_time * GHOST_EDIBLE_SLOWDOWN
         return GameSnapshot(
             state=self.state,
             score=self.score,
@@ -250,6 +251,8 @@ class Engine:
             player_step_progress=self.get_player_step_progress(),
             pacu_direction=self.pacu.current_direction,
             ghosts=ghosts_data,
+            ghost_interval=self.difficulty.ghost_step_time,
+            edible_interval=edible_int,
             pacgums=frozenset(self.pacgums),
             supergums=frozenset(self.supergums),
             edible_timer=self.edible_timer,

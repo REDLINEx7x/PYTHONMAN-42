@@ -50,7 +50,7 @@ class GhostState(Enum):
 
 
 class Ghost:
-    def __init__(self, spawn_cell: Cell, home_corner: Cell) -> None:
+    def __init__(self, spawn_cell: Cell, home_corner: Cell, rng ,accuracy) -> None:
         self.spawn_cell = spawn_cell
         self.home_corner = home_corner
         self.position = spawn_cell
