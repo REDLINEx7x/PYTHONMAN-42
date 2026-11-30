@@ -84,8 +84,11 @@ class Engine:
         grid = _generate_grid(level_config.width, level_config.height, seed)
         player = Player(self._find_open_centre(grid))
         corners = grid.get_corners()
-        difficulty = compute_difficulty_profile(level - 1, len(self.config.levels))
-        ghosts = [Ghost(spawn_cell=c, home_corner=c, accuracy=difficulty.accuracy, rng=self._rng) for c in corners]
+        difficulty = compute_difficulty_profile(
+            level - 1, len(self.config.levels))
+        ghosts = [
+            Ghost(spawn_cell=c, home_corner=c, accuracy=difficulty.accuracy,
+                  rng=self._rng) for c in corners]
 
         pacgums: set[Cell] = set()
         supergums: set[Cell] = set()
@@ -135,9 +138,10 @@ class Engine:
         player_interval = PLAYER_INTERVAL
         if self.speed:
             player_interval *= SPEED_FACTOR
-        #ghost_interval = self.difficulty.ghost_step_time
-        #if self.edible_timer > 0:
-        #    ghost_interval = self.difficulty.ghost_step_time * GHOST_EDIBLE_SLOWDOWN
+        # ghost_interval = self.difficulty.ghost_step_time
+        # if self.edible_timer > 0:
+        #    ghost_interval = self.difficulty.ghost_step_time
+        # * GHOST_EDIBLE_SLOWDOWN
         while (
             self.state == GameState.PLAYING
             and self.player_accumulator >= player_interval
