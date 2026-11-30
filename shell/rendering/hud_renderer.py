@@ -27,10 +27,10 @@ class HUDRenderer:
         box_width = (screen_width - 2 * margin - 4 * gap) // 5
 
         values = [
-            ("SCORE", f"{score:06d}"),
+            ("SCORE", f"{score}"),
             ("LIVES", str(lives)),
             ("LEVEL", f"{level:02d}"),
-            ("TIME", f"{max(0, time_left):03d}s"),
+            ("TIME", f"{max(0, time_left)}s"),
             ("STATUS", status),
         ]
 
