@@ -74,6 +74,7 @@ class Renderer:
         self.game_renderer = GameRenderer(self.screen)
 
         # Application state
+        self.engine = None
         self.current_screen = "menu"
         self.player_name = ""
         self.final_score = 0
@@ -130,6 +131,8 @@ class Renderer:
         self.name_input_screen = NameInputScreen(self.screen)
 
     def draw_game(self) -> None:
+        if self.engine is None:
+            return
         snapshot = self.engine.get_snapshot()
 
         # Draw maze
@@ -306,6 +309,8 @@ class Renderer:
         self.pause_screen.draw()
 
     def draw_game_over_or_won(self, won: bool) -> None:
+        if self.engine is None:
+            return
         self.result_continue_button_rect = self.result_screen.draw(
             won, self.engine,
         )
@@ -355,7 +360,8 @@ class Renderer:
         return self.facing_direction
 
     def activate_cheat(self, key: int) -> None:
-
+        if self.engine is None:
+            return
         if self.engine.state != GameState.PLAYING:
             return
         if self.current_screen != "playing":
@@ -594,17 +600,3 @@ class Renderer:
 
             # 7. Update display
             pygame.display.update()
-
-        pygame.quit()
-
-
-if __name__ == "__main__":
-    try:
-        renderer = Renderer()
-        renderer.run()
-
-    except KeyboardInterrupt:
-        print("\nProgram interrupted by user (Ctrl+C).")
-
-    finally:
-        pygame.quit()
