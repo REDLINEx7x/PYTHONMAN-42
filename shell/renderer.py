@@ -85,43 +85,6 @@ class Renderer:
         )
         self.highscore_manager.load()
 
-        # Fonts
-        self.font = pygame.font.Font(None, 36)
-        self.title_font = pygame.font.Font(None, 70)
-        self.small_font = pygame.font.Font(None, 26)
-
-        # Menu text surfaces
-        self.title = self.title_font.render(
-            "PAC-MAN 42", True, (166, 166, 70)
-        )
-        self.start_game_text = self.font.render(
-            "START GAME", True, (212, 212, 184)
-        )
-        self.high_scores = self.font.render(
-            "HIGH SCORES", True, (212, 212, 184)
-        )
-        self.instructions_text = self.font.render(
-            "INSTRUCTIONS", True, (212, 212, 184)
-        )
-        self.quit_game = self.font.render(
-            "QUIT", True, (212, 212, 184)
-        )
-
-        # Menu rectangles
-        self.title_rect = self.title.get_rect(center=(400, 70))
-        self.start_rect = self.start_game_text.get_rect(
-            center=(400, 200)
-        )
-        self.scores_rect = self.high_scores.get_rect(
-            center=(400, 280)
-        )
-        self.instructions_rect = self.instructions_text.get_rect(
-            center=(400, 350)
-        )
-        self.quit_rect = self.quit_game.get_rect(
-            center=(400, 430)
-        )
-
         self.menu_screen = MenuScreen(self.screen)
         self.highscores_screen = HighscoresScreen(self.screen)
         self.instructions_screen = InstructionsScreen(self.screen)
@@ -157,12 +120,12 @@ class Renderer:
         # Draw ghosts
         ghost_interval = snapshot.ghost_interval
 
-        if self.engine.edible_timer > 0:
+        if snapshot.edible_timer > 0:
             ghost_interval = snapshot.edible_interval
 
         self.game_renderer.draw_ghosts(
             snapshot.ghosts,
-            self.engine.edible_timer,
+            snapshot.edible_timer,
             ghost_interval,
         )
 
@@ -173,9 +136,9 @@ class Renderer:
 
         # Right panel: Power Panel
         self.game_renderer.draw_cheat_panel(
-            invincible=self.engine.invincible,
-            freeze=self.engine.freeze,
-            speed=self.engine.speed,
+            invincible=snapshot.invincible,
+            freeze=snapshot.freeze,
+            speed=snapshot.speed,
             lives=snapshot.lives,
         )
         # Top HUD
@@ -183,7 +146,7 @@ class Renderer:
             score=snapshot.score,
             lives=snapshot.lives,
             level=snapshot.level,
-            time_left=int(self.engine.level_timer),
+            time_left=int(snapshot.level_timeout),
             status=snapshot.state.name,
         )
 
@@ -193,16 +156,6 @@ class Renderer:
         # Pause overlay must be drawn last
         if self.is_paused:
             self.draw_pause()
-
-    def draw_text(
-        self,
-        text: str,
-        x: int,
-        y: int,
-        color: tuple[int, int, int] = (255, 255, 255),
-    ) -> None:
-        surface = self.font.render(text, True, color)
-        self.screen.blit(surface, (x, y))
 
     def draw_background(self) -> None:
         background = self.backgrounds.get(self.current_screen)
@@ -523,7 +476,8 @@ class Renderer:
                             continue_requested = True
 
                     if continue_requested:
-                        self.final_score = self.engine.score
+                        if self.engine is not None:
+                            self.final_score = self.engine.score
                         self.player_name = ""
                         self.message = ""
                         self.current_screen = "new_player"
