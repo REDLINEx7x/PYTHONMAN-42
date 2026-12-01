@@ -88,104 +88,18 @@ class GameRenderer:
     ) -> None:
         self.cheat_panel.draw_cheat_panel(invincible, freeze, speed, lives)
 
-    def calculate_cell_size(self, grid: Grid) -> int:
-        return self.layout.calculate_cell_size(grid)
-
     def reset_movement_animation(self) -> None:
         self.animation.reset_movement_animation()
 
-    @property
-    def offset_x(self) -> int:
-        return self.layout.offset_x
-
-    @property
-    def offset_y(self) -> int:
-        return self.layout.offset_y
-
-    @property
-    def cell_size(self) -> int:
-        return self.layout.cell_size
-
-    @property
-    def grid_height(self) -> int:
-        return self.layout.grid_height
-
-    @property
-    def grid_width(self) -> int:
-        return self.layout.grid_width
-
-    @property
-    def maze_box_x(self) -> int:
-        return self.layout.maze_box_x
-
-    @property
-    def maze_box_y(self) -> int:
-        return self.layout.maze_box_y
-
-    @property
-    def maze_box_width(self) -> int:
-        return self.layout.maze_box_width
-
-    @property
-    def maze_box_height(self) -> int:
-        return self.layout.maze_box_height
-
-    @property
-    def cell_width(self) -> float:
-        return self.layout.cell_width
-
-    @property
-    def cell_height(self) -> float:
-        return self.layout.cell_height
+    def get_player_visual_position(
+        self, snapshot
+    ) -> tuple[float, float]:
+        return self.animation.get_player_visual_position(snapshot)
 
     @property
     def pacman_sprite(self) -> pygame.Surface:
         return self.assets.pacman_sprite
 
     @property
-    def pacman_closed_sprite(self) -> pygame.Surface:
-        return self.assets.pacman_closed_sprite
-
-    @property
     def ghost_sprites(self) -> list[pygame.Surface]:
         return self.assets.ghost_sprites
-
-    @property
-    def frightened_sprite(self) -> pygame.Surface:
-        return self.assets.frightened_sprite
-
-    @property
-    def eaten_sprite(self) -> pygame.Surface:
-        return self.assets.eaten_sprite
-
-    @property
-    def ghost_previous_positions(self) -> dict[int, tuple[int, int]]:
-        return self.animation.ghost_previous_positions
-
-    @property
-    def ghost_target_positions(self) -> dict[int, tuple[int, int]]:
-        return self.animation.ghost_target_positions
-
-    @property
-    def ghost_move_starts(self) -> dict[int, int]:
-        return self.animation.ghost_move_starts
-
-    @property
-    def cheat_rects(self) -> dict[int, pygame.Rect]:
-        return self.cheat_panel.cheat_rects
-
-    @property
-    def wall_color(self) -> tuple[int, int, int]:
-        return self.maze_renderer.wall_color
-
-    @property
-    def wall_highlight(self) -> tuple[int, int, int]:
-        return self.maze_renderer.wall_highlight
-
-    @property
-    def wall_thickness(self) -> int:
-        return self.maze_renderer.wall_thickness
-
-    @property
-    def mouth_animation_speed(self) -> int:
-        return self.creature_renderer.mouth_animation_speed

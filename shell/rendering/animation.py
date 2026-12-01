@@ -1,4 +1,4 @@
-from engine.gameengine import Engine, PLAYER_INTERVAL, SPEED_FACTOR
+from engine.snapshot import GameSnapshot
 
 
 class MovementAnimation:
@@ -8,48 +8,26 @@ class MovementAnimation:
         self.ghost_move_starts: dict[int, int] = {}
 
     def reset_movement_animation(self) -> None:
-
         self.ghost_previous_positions.clear()
         self.ghost_target_positions.clear()
         self.ghost_move_starts.clear()
 
     def get_player_visual_position(
-        self, engine: Engine
+        self, snapshot: GameSnapshot
     ) -> tuple[float, float]:
-        player = engine.pacu
-        grid = engine.grid
+        previous_row, previous_col = snapshot.pacu_previous_position
+        current_row, current_col = snapshot.pacu_position
+        progress = snapshot.player_step_progress
 
-        current = player.position
-        direction = player.current_direction
+        row_diff = current_row - previous_row
+        col_diff = current_col - previous_col
 
-        wanted = player.wanted_direction
+        distance = abs(row_diff) + abs(col_diff)
 
-        if wanted is not None and grid.can_move(current, wanted):
-            direction = wanted
+        if distance != 1:
+            return float(current_row), float(current_col)
 
-        if direction is None or not grid.can_move(current, direction):
-            return float(current.row), float(current.col)
+        row = previous_row + row_diff * progress
+        col = previous_col + col_diff * progress
 
-        next_cell = grid.neighbor(current, direction)
-
-        player_interval = PLAYER_INTERVAL
-        if engine.speed:
-            player_interval *= SPEED_FACTOR
-
-        if player_interval <= 0:
-            return float(current.row), float(current.col)
-
-        progress = max(
-            0.0,
-            min(1.0, engine.player_accumulator / player_interval),
-        )
-
-        smooth_row = current.row + (
-            next_cell.row - current.row
-        ) * progress
-
-        smooth_col = current.col + (
-            next_cell.col - current.col
-        ) * progress
-
-        return smooth_row, smooth_col
+        return row, col

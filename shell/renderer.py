@@ -1,4 +1,3 @@
-
 import pygame
 from shell.highscores import HighscoreManager
 from shell.config import Config
@@ -62,15 +61,13 @@ class Renderer:
                     image,
                     self.screen.get_size(),
                 )
-        self.screen_width, self.screen_height = (
-            self.screen.get_size()
-        )
         pygame.display.set_caption("Pac-Man 42")
         self.clock = pygame.time.Clock()
 
         self.game_renderer = GameRenderer(self.screen)
 
         # Application state
+        self.engine = None
         self.current_screen = "menu"
         self.player_name = ""
         self.final_score = 0
@@ -82,43 +79,6 @@ class Renderer:
         )
         self.highscore_manager.load()
 
-        # Fonts
-        self.font = pygame.font.Font(None, 36)
-        self.title_font = pygame.font.Font(None, 70)
-        self.small_font = pygame.font.Font(None, 26)
-
-        # Menu text surfaces
-        self.title = self.title_font.render(
-            "PAC-MAN 42", True, (166, 166, 70)
-        )
-        self.start_game_text = self.font.render(
-            "START GAME", True, (212, 212, 184)
-        )
-        self.high_scores = self.font.render(
-            "HIGH SCORES", True, (212, 212, 184)
-        )
-        self.instructions_text = self.font.render(
-            "INSTRUCTIONS", True, (212, 212, 184)
-        )
-        self.quit_game = self.font.render(
-            "QUIT", True, (212, 212, 184)
-        )
-
-        # Menu rectangles
-        self.title_rect = self.title.get_rect(center=(400, 70))
-        self.start_rect = self.start_game_text.get_rect(
-            center=(400, 200)
-        )
-        self.scores_rect = self.high_scores.get_rect(
-            center=(400, 280)
-        )
-        self.instructions_rect = self.instructions_text.get_rect(
-            center=(400, 350)
-        )
-        self.quit_rect = self.quit_game.get_rect(
-            center=(400, 430)
-        )
-
         self.menu_screen = MenuScreen(self.screen)
         self.highscores_screen = HighscoresScreen(self.screen)
         self.instructions_screen = InstructionsScreen(self.screen)
@@ -127,6 +87,8 @@ class Renderer:
         self.name_input_screen = NameInputScreen(self.screen)
 
     def draw_game(self) -> None:
+        if self.engine is None:
+            return
         snapshot = self.engine.get_snapshot()
 
         # Draw maze
@@ -137,8 +99,8 @@ class Renderer:
         self.game_renderer.draw_supergums(snapshot.supergums)
 
         # Draw Pac-Man
-        smooth_row, smooth_col = self.get_player_visual_position(
-            snapshot
+        smooth_row, smooth_col = (
+            self.game_renderer.get_player_visual_position(snapshot)
         )
 
         direction = self.get_player_facing_direction(snapshot)
@@ -152,12 +114,12 @@ class Renderer:
         # Draw ghosts
         ghost_interval = snapshot.ghost_interval
 
-        if self.engine.edible_timer > 0:
+        if snapshot.edible_timer > 0:
             ghost_interval = snapshot.edible_interval
 
         self.game_renderer.draw_ghosts(
             snapshot.ghosts,
-            self.engine.edible_timer,
+            snapshot.edible_timer,
             ghost_interval,
         )
 
@@ -168,9 +130,9 @@ class Renderer:
 
         # Right panel: Power Panel
         self.game_renderer.draw_cheat_panel(
-            invincible=self.engine.invincible,
-            freeze=self.engine.freeze,
-            speed=self.engine.speed,
+            invincible=snapshot.invincible,
+            freeze=snapshot.freeze,
+            speed=snapshot.speed,
             lives=snapshot.lives,
         )
         # Top HUD
@@ -178,7 +140,7 @@ class Renderer:
             score=snapshot.score,
             lives=snapshot.lives,
             level=snapshot.level,
-            time_left=int(self.engine.level_timer),
+            time_left=int(snapshot.level_timeout),
             status=snapshot.state.name,
         )
 
@@ -188,16 +150,6 @@ class Renderer:
         # Pause overlay must be drawn last
         if self.is_paused:
             self.draw_pause()
-
-    def draw_text(
-        self,
-        text: str,
-        x: int,
-        y: int,
-        color: tuple[int, int, int] = (255, 255, 255),
-    ) -> None:
-        surface = self.font.render(text, True, color)
-        self.screen.blit(surface, (x, y))
 
     def draw_background(self) -> None:
         background = self.backgrounds.get(self.current_screen)
@@ -303,30 +255,11 @@ class Renderer:
         self.pause_screen.draw()
 
     def draw_game_over_or_won(self, won: bool) -> None:
+        if self.engine is None:
+            return
         self.result_continue_button_rect = self.result_screen.draw(
             won, self.engine,
         )
-
-    def get_player_visual_position(
-        self, snapshot: GameSnapshot
-    ) -> tuple[float, float]:
-        previous_row, previous_col = snapshot.pacu_previous_position
-        current_row, current_col = snapshot.pacu_position
-
-        progress = snapshot.player_step_progress
-
-        row_diff = current_row - previous_row
-        col_diff = current_col - previous_col
-
-        distance = abs(row_diff) + abs(col_diff)
-
-        if distance != 1:
-            return float(current_row), float(current_col)
-
-        row = previous_row + row_diff * progress
-        col = previous_col + col_diff * progress
-
-        return row, col
 
     def get_player_facing_direction(
         self, snapshot: GameSnapshot
@@ -352,7 +285,8 @@ class Renderer:
         return self.facing_direction
 
     def activate_cheat(self, key: int) -> None:
-
+        if self.engine is None:
+            return
         if self.engine.state != GameState.PLAYING:
             return
         if self.current_screen != "playing":
@@ -536,7 +470,8 @@ class Renderer:
                             continue_requested = True
 
                     if continue_requested:
-                        self.final_score = self.engine.score
+                        if self.engine is not None:
+                            self.final_score = self.engine.score
                         self.player_name = ""
                         self.message = ""
                         self.current_screen = "new_player"
@@ -591,17 +526,3 @@ class Renderer:
 
             # 7. Update display
             pygame.display.update()
-
-        pygame.quit()
-
-
-if __name__ == "__main__":
-    try:
-        renderer = Renderer()
-        renderer.run()
-
-    except KeyboardInterrupt:
-        print("\nProgram interrupted by user (Ctrl+C).")
-
-    finally:
-        pygame.quit()
