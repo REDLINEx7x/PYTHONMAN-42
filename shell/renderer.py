@@ -64,9 +64,6 @@ class Renderer:
                     image,
                     self.screen.get_size(),
                 )
-        self.screen_width, self.screen_height = (
-            self.screen.get_size()
-        )
         pygame.display.set_caption("Pac-Man 42")
         self.clock = pygame.time.Clock()
 
@@ -106,7 +103,7 @@ class Renderer:
 
         # Draw Pac-Man
         smooth_row, smooth_col = (
-            self.game_renderer.animation.get_player_visual_position(snapshot)
+            self.game_renderer.get_player_visual_position(snapshot)
         )
 
         direction = self.get_player_facing_direction(snapshot)
