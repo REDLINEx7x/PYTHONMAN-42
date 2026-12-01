@@ -1,4 +1,3 @@
-
 import pygame
 from shell.highscores import HighscoreManager
 from shell.config import Config
@@ -143,8 +142,8 @@ class Renderer:
         self.game_renderer.draw_supergums(snapshot.supergums)
 
         # Draw Pac-Man
-        smooth_row, smooth_col = self.get_player_visual_position(
-            snapshot
+        smooth_row, smooth_col = (
+            self.game_renderer.animation.get_player_visual_position(snapshot)
         )
 
         direction = self.get_player_facing_direction(snapshot)
@@ -314,27 +313,6 @@ class Renderer:
         self.result_continue_button_rect = self.result_screen.draw(
             won, self.engine,
         )
-
-    def get_player_visual_position(
-        self, snapshot: GameSnapshot
-    ) -> tuple[float, float]:
-        previous_row, previous_col = snapshot.pacu_previous_position
-        current_row, current_col = snapshot.pacu_position
-
-        progress = snapshot.player_step_progress
-
-        row_diff = current_row - previous_row
-        col_diff = current_col - previous_col
-
-        distance = abs(row_diff) + abs(col_diff)
-
-        if distance != 1:
-            return float(current_row), float(current_col)
-
-        row = previous_row + row_diff * progress
-        col = previous_col + col_diff * progress
-
-        return row, col
 
     def get_player_facing_direction(
         self, snapshot: GameSnapshot
