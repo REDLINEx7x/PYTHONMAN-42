@@ -1,5 +1,4 @@
 import pygame
-from engine.grid import Grid
 
 
 class GameLayout:
@@ -17,25 +16,3 @@ class GameLayout:
         self.cell_width: float
         self.cell_height: float
 
-    def calculate_cell_size(self, grid: Grid) -> int:
-        screen_width, screen_height = self.screen.get_size()
-
-        # Reserve space for the interface
-        side_panel_width = 250
-        top_hud_height = 110
-        bottom_panel_height = 90
-        margin = 30
-
-        available_width = (
-            screen_width - 2 * side_panel_width - 2 * margin
-        )
-
-        available_height = (
-            screen_height - top_hud_height
-            - bottom_panel_height - 2 * margin
-        )
-
-        cell_width = available_width // grid.get_width()
-        cell_height = available_height // grid.get_height()
-
-        return max(1, min(cell_width, cell_height))
