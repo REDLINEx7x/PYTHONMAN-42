@@ -1,0 +1,45 @@
+PAC-MAN 42
+
+LAUNCH (LINUX DOWNLOAD)
+1. Extract the entire ZIP into a folder you can write to.
+2. Keep pac-man, config.json, and the _internal folder together.
+3. Open a terminal in the extracted folder and run:
+
+   ./pac-man config.json
+
+If you get "Permission denied", run:
+
+   chmod +x pac-man
+   ./pac-man config.json
+
+The packaged game includes Python and its Python dependencies.
+The config.json argument is required; opening the executable alone does
+not start the game. The game opens in fullscreen.
+
+When installed through the itch.io app, use its Play action.
+
+CONTROLS
+Arrow keys or W/A/S/D: Move up, left, down, and right.
+P: Pause or resume during gameplay.
+Esc: Return to the main menu during gameplay or from instructions/highscores.
+Esc at the main menu: Quit.
+
+MENU AND SCORE ENTRY
+Up/Down: Select a menu option.
+Enter: Activate the selected option.
+Left-click: Select a menu option or an on-screen button.
+After winning or losing, press Enter or click Continue to enter your name.
+Type your name, use Backspace to edit, and press Enter to submit.
+
+SPECIAL ABILITIES (WHILE PLAYING AND NOT PAUSED)
+1: Toggle invincibility.
+2: Toggle frozen ghosts.
+3: Toggle speed boost.
+4: Skip the current level.
+5: Add an extra life.
+6: Reset cheats.
+You can also left-click these abilities in the Power Panel.
+
+HIGHSCORES
+By default, scores are saved to highscores.json in the folder from which
+you launch the game. Keep that folder writable to save your scores.

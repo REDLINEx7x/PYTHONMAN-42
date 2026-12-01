@@ -1,0 +1,4 @@
+[[actions]]
+name = "play"
+path = "pac-man"
+args = ["config.json"]

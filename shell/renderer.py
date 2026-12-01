@@ -3,6 +3,7 @@ import pygame
 from shell.highscores import HighscoreManager
 from shell.config import Config
 from shell.rendering.game_renderer import GameRenderer
+from shell.resources import resource_path
 from engine.gameengine import Engine
 from engine.models import Direction
 from engine.gameengine import GameState
@@ -31,20 +32,16 @@ class Renderer:
         # Configuration
         self.config = config
         self.podium_icons = [
-            pygame.image.load("assets/medals/crown.png"),
-            pygame.image.load("assets/medals/silver.png"),
-            pygame.image.load("assets/medals/bronze.png"),
+            pygame.image.load(resource_path("assets/medals/crown.png")),
+            pygame.image.load(resource_path("assets/medals/silver.png")),
+            pygame.image.load(resource_path("assets/medals/bronze.png")),
         ]
 
         self.screen = pygame.display.set_mode(
                 (0, 0),
                 pygame.FULLSCREEN,
                 )
-        background_dir = (
-            Path(__file__).resolve().parent.parent
-            / "assets"
-            / "backgrounds"
-        )
+        background_dir = Path(resource_path("assets/backgrounds"))
 
         self.backgrounds = {}
 

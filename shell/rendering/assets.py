@@ -1,14 +1,11 @@
 import pygame
 from pathlib import Path
+from shell.resources import resource_path
 
 
 class Assets:
     def __init__(self) -> None:
-        sprite_path = (
-            Path(__file__).resolve().parent.parent.parent
-            / "assets"
-            / "sprites"
-        )
+        sprite_path = Path(resource_path("assets/sprites"))
 
         self.pacman_sprite = pygame.image.load(
             str(sprite_path / "pacman.png")

@@ -109,17 +109,10 @@ class Ghost:
         self.position = new_cell
 
     def run_away(self, grid: Grid, player_position: Cell) -> None:
+        """Maximize distance from the player, reversing when safer."""
         moves = grid.open_neighbors(self.position)
         if not moves:
             return
-
-        # Keep moving through corridors; reverse only at a dead end.
-        forward_moves = [
-            move for move in moves
-            if move[0] != self.current_direction.opposite
-        ]
-        if forward_moves:
-            moves = forward_moves
 
         best_moves = []
         best_score = -1
@@ -134,6 +127,14 @@ class Ghost:
                 best_moves = [(direction, cell)]
             elif score == best_score:
                 best_moves.append((direction, cell))
+
+        # Avoid a U-turn only when another move is equally safe.
+        forward_moves = [
+            move for move in best_moves
+            if move[0] != self.current_direction.opposite
+        ]
+        if forward_moves:
+            best_moves = forward_moves
 
         # Break ties independently so overlapping ghosts can split up.
         best_direction, best_cell = self.rng.choice(best_moves)
