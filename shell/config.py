@@ -156,7 +156,10 @@ class ConfigLoader:
         if "highscore_filename" in data:
             filename = data["highscore_filename"]
 
-            if isinstance(filename, str) and filename.strip() and '\0' not in filename:
+            if (
+                isinstance(filename, str) and filename.strip()
+                and '\0' not in filename
+            ):
                 config.highscore_filename = filename
             else:
                 print(
