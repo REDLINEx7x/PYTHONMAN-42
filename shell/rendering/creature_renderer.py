@@ -72,12 +72,7 @@ class CreatureRenderer:
 
         self.screen.blit(sprite, rect)
 
-    def draw_ghosts(
-        self,
-        ghosts,
-        edible_timer: float,
-        move_interval: float,
-    ) -> None:
+    def draw_ghosts(self, snapshot) -> None:
         sprite_size = max(
             1,
             int(min(self.layout.cell_width, self.layout.cell_height)) - 4,
@@ -85,7 +80,7 @@ class CreatureRenderer:
 
         now = pygame.time.get_ticks()
 
-        for index, (position, state) in enumerate(ghosts):
+        for index, (_, __, state) in enumerate(snapshot.ghosts):
             normal_sprite = self.assets.ghost_sprites[
                 index % len(self.assets.ghost_sprites)
             ]
@@ -94,7 +89,7 @@ class CreatureRenderer:
                 image = self.assets.eaten_sprite
 
             elif state == GhostState.FRIGHTENED:
-                if 0 < edible_timer <= 2.0:
+                if 0 < snapshot.edible_timer <= 2.0:
                     flash_frame = (now // 200) % 2
 
                     image = (
@@ -113,62 +108,10 @@ class CreatureRenderer:
                 (sprite_size, sprite_size),
             )
 
-            # Current position from the engine
-            current_position = (position.row, position.col)
-
-            # Initialize animation for this ghost
-            if index not in self.animation.ghost_target_positions:
-                self.animation.ghost_previous_positions[index] = \
-                    current_position
-                self.animation.ghost_target_positions[index] = current_position
-                self.animation.ghost_move_starts[index] = now
-
-            # Detect when the ghost changes tile
-            elif current_position != \
-                    self.animation.ghost_target_positions[index]:
-                previous = self.animation.ghost_target_positions[index]
-
-                distance = (
-                    abs(current_position[0] - previous[0])
-                    + abs(current_position[1] - previous[1])
-                )
-
-                if distance > 1:
-                    # Teleport or respawn: move instantly
-                    self.animation.ghost_previous_positions[index] = \
-                        current_position
-                else:
-                    # Normal movement: animate one tile
-                    self.animation.ghost_previous_positions[index] = previous
-
-                self.animation.ghost_target_positions[index] = current_position
-                self.animation.ghost_move_starts[index] = now
-
-            # Calculate animation progress
-            elapsed = (
-                now - self.animation.ghost_move_starts[index]
-            ) / 1000.0
-
-            progress = min(1.0, elapsed / move_interval)
-
-            previous_row, previous_col = (
-                self.animation.ghost_previous_positions[index]
+            smooth_row, smooth_col = (
+                self.animation.get_ghost_visual_position(index, snapshot)
             )
 
-            target_row, target_col = (
-                self.animation.ghost_target_positions[index]
-            )
-
-            # Interpolate between two tiles
-            smooth_row = previous_row + (
-                target_row - previous_row
-            ) * progress
-
-            smooth_col = previous_col + (
-                target_col - previous_col
-            ) * progress
-
-            # Convert interpolated tile coordinates to pixels
             center_x = self.layout.offset_x + round(
                 (smooth_col + 0.5) * self.layout.cell_width
             )
