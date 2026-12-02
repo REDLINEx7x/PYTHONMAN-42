@@ -15,6 +15,7 @@ class GameSnapshot:
     pacu_position: Cell
     pacu_direction: Direction | None
     ghosts: list[tuple[Cell, Cell, GhostState]]
+    ghost_previous_positions: list[Cell]
     ghost_step_progress: float
     ghost_interval: float
     edible_interval: float
