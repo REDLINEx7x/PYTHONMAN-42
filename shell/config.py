@@ -146,7 +146,7 @@ class ConfigLoader:
         if "seed" in data:
             seed = data["seed"]
 
-            if type(seed) is int:
+            if type(seed) is int and seed > 0:
                 config.seed = seed
             else:
                 print(
@@ -156,7 +156,7 @@ class ConfigLoader:
         if "highscore_filename" in data:
             filename = data["highscore_filename"]
 
-            if isinstance(filename, str) and filename.strip():
+            if isinstance(filename, str) and filename.strip() and '\0' not in filename:
                 config.highscore_filename = filename
             else:
                 print(
