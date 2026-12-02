@@ -173,6 +173,7 @@ class Renderer:
 
     def start_game(self) -> None:
         self.engine = Engine(self.config)
+        self.game_renderer.reset_death_animation()
         self.current_screen = "playing"
         self.is_paused = False
         self.player_name = ""
@@ -304,6 +305,46 @@ class Renderer:
         elif key == 6:
             self.engine.reset_cheats()
 
+    def update_game(self, dt: float) -> None:
+        if self.engine is None:
+            return
+
+        if self.game_renderer.is_death_animation_active():
+            self.game_renderer.update_death_animation()
+
+            if not self.game_renderer.is_death_animation_finished():
+                return
+
+            self.game_renderer.reset_death_animation()
+            self.game_renderer.reset_movement_animation()
+        else:
+            previous_snapshot = self.engine.get_snapshot()
+            self.engine.dt_update(dt)
+            current_snapshot = self.engine.get_snapshot()
+
+            if current_snapshot.lives < previous_snapshot.lives:
+                death_snapshot = self.engine.death_snapshot
+                if death_snapshot is None:
+                    death_snapshot = previous_snapshot
+
+                direction = self.get_player_facing_direction(
+                    death_snapshot
+                )
+                self.game_renderer.start_death_animation(
+                    previous_snapshot,
+                    death_snapshot,
+                    direction,
+                )
+                return
+
+        if self.engine.state == GameState.GAME_OVER:
+            self.current_screen = "game_over"
+        elif self.engine.state == GameState.LEVEL_WON:
+            self.engine.continue_game()
+            self.game_renderer.reset_movement_animation()
+        elif self.engine.state == GameState.GAME_WON:
+            self.current_screen = "game_won"
+
     def run(self) -> None:
         running = True
 
@@ -387,6 +428,16 @@ class Renderer:
                         self.current_screen = "menu"
 
                 elif self.current_screen == "playing":
+                    if self.game_renderer.is_death_animation_active():
+                        if (
+                            event.type == pygame.KEYDOWN
+                            and event.key == pygame.K_ESCAPE
+                        ):
+                            self.game_renderer.reset_death_animation()
+                            self.current_screen = "menu"
+                            self.is_paused = False
+                        continue
+
                     # Keyboard controls
                     if event.type == pygame.KEYDOWN:
                         if event.key == pygame.K_ESCAPE:
@@ -476,19 +527,7 @@ class Renderer:
 
             # 4. Update engine
             if self.current_screen == "playing" and not self.is_paused:
-                self.engine.dt_update(dt)
-
-                if self.engine.state == GameState.GAME_OVER:
-                    self.current_screen = "game_over"
-
-                elif self.engine.state == GameState.LEVEL_WON:
-                    self.engine.continue_game()
-
-                    # Reset animation for the new level
-                    self.game_renderer.reset_movement_animation()
-
-                elif self.engine.state == GameState.GAME_WON:
-                    self.current_screen = "game_won"
+                self.update_game(dt)
 
             # 5. Draw background
             self.draw_background()
