@@ -56,6 +56,7 @@ class Ghost:
         self.position = spawn_cell
         self.state = GhostState.CHASE
         self.current_direction = Direction.NORTH
+        self.previous_position = spawn_cell
         self.respawn_timer = 0.0
         self.accuracy = accuracy
         self.rng = rng
@@ -68,6 +69,7 @@ class Ghost:
     def update_position(
         self, grid: Grid, player_position: Cell
     ) -> None:
+        self.previous_position = self.position
         if self.state == GhostState.EATEN:
             return
         if self.state == GhostState.FRIGHTENED:
@@ -163,6 +165,7 @@ class Ghost:
         self.respawn_timer = max(0.0, self.respawn_timer - dt)
         if self.respawn_timer == 0.0:
             self.position = self.home_corner
+            self.previous_position = self.position
             if is_edible:
                 self.change_state(GhostState.FRIGHTENED)
             else:
@@ -170,5 +173,6 @@ class Ghost:
 
     def reset(self) -> None:
         self.position = self.home_corner
+        self.previous_position = self.position
         self.respawn_timer = 0.0
         self.change_state(GhostState.CHASE)

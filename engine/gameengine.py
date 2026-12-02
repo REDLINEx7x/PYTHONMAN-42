@@ -125,7 +125,11 @@ class Engine:
             return
         dt = min(dt, MAX_DT)
         self.level_timer = max(0.0, self.level_timer - dt)
+        old_interval = self.get_ghost_interval()
         self.edible_timer = max(0.0, self.edible_timer - dt)
+
+        new_interval = self.get_ghost_interval()
+        self.ghost_accumulator *= new_interval / old_interval
 
         if self.edible_timer <= 0:
             for ghost in self.ghosts:
@@ -133,15 +137,14 @@ class Engine:
                     ghost.change_state(GhostState.CHASE)
         for ghost in self.ghosts:
             ghost.tick_respawn(dt, self.edible_timer > 0)
+        # Respawning or losing edibility can create a collision even when
+        # neither actor is due to move. Resolve it before either can leave.
+        if self._handle_collisions():
+            return
         self.player_accumulator += dt
-        self.ghost_accumulator += dt
         player_interval = PLAYER_INTERVAL
         if self.speed:
             player_interval *= SPEED_FACTOR
-        # ghost_interval = self.difficulty.ghost_step_time
-        # if self.edible_timer > 0:
-        #    ghost_interval = self.difficulty.ghost_step_time
-        # * GHOST_EDIBLE_SLOWDOWN
         while (
             self.state == GameState.PLAYING
             and self.player_accumulator >= player_interval
@@ -151,15 +154,13 @@ class Engine:
         if self.state != GameState.PLAYING:
             return
 
-        if self.freeze:
-            self.ghost_accumulator = 0.0
-
-        ghost_interval = self.difficulty.ghost_step_time
-        if self.edible_timer > 0:
-            ghost_interval *= GHOST_EDIBLE_SLOWDOWN
+        if not self.freeze:
+            self.ghost_accumulator += dt
+        ghost_interval = self.get_ghost_interval()
 
         while (
             self.state == GameState.PLAYING
+            and not self.freeze
             and self.ghost_accumulator >= ghost_interval
         ):
             self.ghost_accumulator -= ghost_interval
@@ -180,7 +181,10 @@ class Engine:
         if self.pacu.position in self.supergums:
             self.supergums.remove(self.pacu.position)
             self.score += self.config.points_per_super_pacgum
+            old_interval = self.get_ghost_interval()
             self.edible_timer = EDIBLE_DURATION
+            new_interval = self.get_ghost_interval()
+            self.ghost_accumulator *= new_interval / old_interval
             for ghost in self.ghosts:
                 if ghost.state != GhostState.EATEN:
                     ghost.change_state(GhostState.FRIGHTENED)
@@ -241,6 +245,16 @@ class Engine:
             interval *= SPEED_FACTOR
         return max(0.0, min(1.0, self.player_accumulator / interval))
 
+    def get_ghost_interval(self) -> float:
+        interval = self.difficulty.ghost_step_time
+        if self.edible_timer > 0:
+            interval *= GHOST_EDIBLE_SLOWDOWN
+        return interval
+
+    def get_ghost_step_progress(self) -> float:
+        interval = self.get_ghost_interval()
+        return max(0.0, min(1.0, self.ghost_accumulator / interval))
+
     def get_snapshot(self) -> GameSnapshot:
         ghosts_data = [(g.position, g.state) for g in self.ghosts]
         edible_int = self.difficulty.ghost_step_time * GHOST_EDIBLE_SLOWDOWN
@@ -255,6 +269,10 @@ class Engine:
             player_step_progress=self.get_player_step_progress(),
             pacu_direction=self.pacu.current_direction,
             ghosts=ghosts_data,
+            ghost_previous_positions=[
+                ghost.previous_position for ghost in self.ghosts
+            ],
+            ghost_step_progress=self.get_ghost_step_progress(),
             ghost_interval=self.difficulty.ghost_step_time,
             edible_interval=edible_int,
             pacgums=frozenset(self.pacgums),

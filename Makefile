@@ -3,10 +3,13 @@ FILE = config.json
 FLAKE8_EXCLUDE = .env,.venv,venv,.vscode,__pycache__,.mypy_cache,.git,.tox,build,dist
 MYPY_EXCLUDE = '(^|/)(\.env|\.venv|venv|\.vscode|__pycache__|\.mypy_cache|\.git|\.tox|build|dist)(/|$$)'
 
-.PHONY: install run debug clean lint lint-strict
+.PHONY: install run debug clean lint lint-strict test
 
 install:
 	@uv sync
+
+test:
+	@$(PYTHON) -m unittest discover -s tests -v
 
 run:
 	@$(PYTHON) pac-man.py $(FILE)
