@@ -112,16 +112,7 @@ class Renderer:
         )
 
         # Draw ghosts
-        ghost_interval = snapshot.ghost_interval
-
-        if snapshot.edible_timer > 0:
-            ghost_interval = snapshot.edible_interval
-
-        self.game_renderer.draw_ghosts(
-            snapshot.ghosts,
-            snapshot.edible_timer,
-            ghost_interval,
-        )
+        self.game_renderer.draw_ghosts(snapshot)
 
         # Left panel: Ghost Radar
         self.game_renderer.draw_ghost_panel(
