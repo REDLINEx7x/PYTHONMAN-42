@@ -256,7 +256,9 @@ class Engine:
         return max(0.0, min(1.0, self.ghost_accumulator / interval))
 
     def get_snapshot(self) -> GameSnapshot:
-        ghosts_data = [(g.position, g.state) for g in self.ghosts]
+        ghosts_data = [
+            (g.position, g.previous_position, g.state) for g in self.ghosts
+        ]
         edible_int = self.difficulty.ghost_step_time * GHOST_EDIBLE_SLOWDOWN
         return GameSnapshot(
             state=self.state,
