@@ -3,14 +3,29 @@ from engine.snapshot import GameSnapshot
 
 class MovementAnimation:
     def __init__(self) -> None:
-        self.ghost_previous_positions: dict[int, tuple[int, int]] = {}
-        self.ghost_target_positions: dict[int, tuple[int, int]] = {}
-        self.ghost_move_starts: dict[int, int] = {}
+        pass
 
     def reset_movement_animation(self) -> None:
-        self.ghost_previous_positions.clear()
-        self.ghost_target_positions.clear()
-        self.ghost_move_starts.clear()
+        pass
+
+    def get_ghost_visual_position(
+        self, index: int, snapshot
+    ) -> tuple[float, float]:
+        position, previous_position, _ = snapshot.ghosts[index]
+        progress = snapshot.ghost_step_progress
+
+        row_diff = position.row - previous_position.row
+        col_diff = position.col - previous_position.col
+
+        distance = abs(row_diff) + abs(col_diff)
+
+        if distance != 1:
+            return float(position.row), float(position.col)
+
+        return (
+            previous_position.row + row_diff * progress,
+            previous_position.col + col_diff * progress,
+        )
 
     def get_player_visual_position(
         self, snapshot: GameSnapshot
