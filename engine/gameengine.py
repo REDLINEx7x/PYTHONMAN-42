@@ -63,6 +63,7 @@ class Engine:
         self.grid: Grid = data.grid
         self.pacu: Player = data.player
         self.ghosts: list[Ghost] = data.ghosts
+        self.death_snapshot: GameSnapshot | None = None
         self.pacgums: set[Cell] = data.pacgums
         self.supergums: set[Cell] = data.supergums
         self.difficulty: DifficultyProfile = data.difficulty
@@ -213,13 +214,19 @@ class Engine:
         return False
 
     def _lose_life(self) -> None:
+        self.death_snapshot = self.get_snapshot()
+
         self.lives -= 1
+
         if self.lives <= 0:
             self.state = GameState.GAME_OVER
             return
+
         self.pacu.reset()
+
         for ghost in self.ghosts:
             ghost.reset()
+
         self.edible_timer = 0.0
         self.level_timer = self.config.level_timeout
         self.player_accumulator = 0.0
