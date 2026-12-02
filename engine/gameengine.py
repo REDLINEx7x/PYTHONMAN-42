@@ -271,9 +271,6 @@ class Engine:
             player_step_progress=self.get_player_step_progress(),
             pacu_direction=self.pacu.current_direction,
             ghosts=ghosts_data,
-            ghost_previous_positions=[
-                ghost.previous_position for ghost in self.ghosts
-            ],
             ghost_step_progress=self.get_ghost_step_progress(),
             ghost_interval=self.difficulty.ghost_step_time,
             edible_interval=edible_int,

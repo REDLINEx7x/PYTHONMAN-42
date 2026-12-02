@@ -484,7 +484,7 @@ class GeneratedMazeTests(unittest.TestCase):
             self.assertTrue(engine.grid.in_bounds(after.pacu_position))
             if (after.state == GameState.PLAYING
                     and after.lives == before.lives):
-                for cell, state in after.ghosts:
+                for cell, _, state in after.ghosts:
                     self.assertTrue(engine.grid.in_bounds(cell))
                     if cell == after.pacu_position:
                         self.assertTrue(
