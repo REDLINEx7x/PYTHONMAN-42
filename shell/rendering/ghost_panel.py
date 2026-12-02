@@ -64,7 +64,7 @@ class GhostPanel:
         content_height = max(1, panel_height - 65)
         row_spacing = content_height / 4
 
-        for index, (_, state) in enumerate(ghosts):
+        for index, (_, __, state) in enumerate(ghosts):
             if index >= len(names):
                 break
 
