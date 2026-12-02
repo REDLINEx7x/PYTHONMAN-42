@@ -49,13 +49,8 @@ class GameRenderer:
     ) -> None:
         self.creature_renderer.draw_pacman(row, col, direction)
 
-    def draw_ghosts(
-        self,
-        ghosts,
-        edible_timer: float,
-        move_interval: float,
-    ) -> None:
-        self.creature_renderer.draw_ghosts(ghosts, edible_timer, move_interval)
+    def draw_ghosts(self, snapshot) -> None:
+        self.creature_renderer.draw_ghosts(snapshot)
 
     def draw_hud(
         self,
