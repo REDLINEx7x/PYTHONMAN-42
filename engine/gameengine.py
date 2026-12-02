@@ -194,7 +194,7 @@ class Engine:
 
     def _move_ghosts(self) -> None:
         for ghost in self.ghosts:
-            ghost.update_position(self.grid, self.pacu.position)
+            ghost.update_position(self.grid, self.pacu.position, ignore_pacu=self.invincible)
             if self._handle_collisions():
                 return
 

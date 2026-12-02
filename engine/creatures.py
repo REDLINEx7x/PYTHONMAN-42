@@ -67,10 +67,13 @@ class Ghost:
         return None
 
     def update_position(
-        self, grid: Grid, player_position: Cell
+        self, grid: Grid, player_position: Cell, ignore_pacu: bool = False,
     ) -> None:
         self.previous_position = self.position
         if self.state == GhostState.EATEN:
+            return
+        if ignore_pacu:
+            self._wander(grid)
             return
         if self.state == GhostState.FRIGHTENED:
             self.run_away(grid, player_position)
