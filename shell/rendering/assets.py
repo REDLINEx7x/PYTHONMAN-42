@@ -7,9 +7,21 @@ class Assets:
     def __init__(self) -> None:
         sprite_path = Path(resource_path("assets/sprites"))
 
-        self.pacman_sprite = pygame.image.load(
-            str(sprite_path / "pacman.png")
-        ).convert_alpha()
+        self.pacman_sprites: dict[str, list[pygame.Surface]] = {}
+        for direction_key, folder in (
+            ("right", "right"),
+            ("left", "left"),
+            ("up", "up"),
+            ("down", "down"),
+        ):
+            d = sprite_path / folder
+            open_name = f"pacman_{folder}.png"
+            self.pacman_sprites[direction_key] = [
+                pygame.image.load(str(d / open_name)).convert_alpha(),
+                pygame.image.load(str(d / "half_open.png")).convert_alpha(),
+                pygame.image.load(str(d / "closed.png")).convert_alpha(),
+                pygame.image.load(str(d / "half_open.png")).convert_alpha(),
+            ]
         self.ghost_sprites = [
             pygame.image.load(
                 str(sprite_path / filename)
@@ -21,9 +33,6 @@ class Assets:
                 "ghost_orange.png",
             )
         ]
-        self.pacman_closed_sprite = pygame.image.load(
-            str(sprite_path / "pacman_closed.png")
-        ).convert_alpha()
         self.frightened_sprite = pygame.image.load(
             str(sprite_path / "ghost_frightened.png")
         ).convert_alpha()
