@@ -7,6 +7,7 @@ from typing import Any
 
 
 MIN_LEVEL_SIZE = 4
+MAX_LEVEL_SIZE = 35
 MIN_LEVEL_COUNT = 10
 
 
@@ -97,7 +98,9 @@ class ConfigLoader:
             type(default_level.width) is not int
             or type(default_level.height) is not int
             or default_level.width < MIN_LEVEL_SIZE
+            or default_level.width > MAX_LEVEL_SIZE
             or default_level.height < MIN_LEVEL_SIZE
+            or default_level.height > MAX_LEVEL_SIZE
         ):
             raise ValueError(
                 "Invalid default level configuration."
@@ -115,7 +118,9 @@ class ConfigLoader:
                 or type(level.width) is not int
                 or type(level.height) is not int
                 or level.width < MIN_LEVEL_SIZE
+                or level.width > MAX_LEVEL_SIZE
                 or level.height < MIN_LEVEL_SIZE
+                or level.height > MAX_LEVEL_SIZE
             ):
                 raise ValueError(
                     f"Invalid built-in default level {index}."
@@ -195,7 +200,9 @@ class ConfigLoader:
                         type(width) is not int
                         or type(height) is not int
                         or width < MIN_LEVEL_SIZE
+                        or width > MAX_LEVEL_SIZE
                         or height < MIN_LEVEL_SIZE
+                        or height > MAX_LEVEL_SIZE
                     ):
                         print(
                             f"Warning: Invalid dimensions for "
