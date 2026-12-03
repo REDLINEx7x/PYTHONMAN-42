@@ -54,33 +54,22 @@ class CreatureRenderer:
         direction: Direction,
         now: int,
     ) -> pygame.Surface:
-        animation_frame = (
-            now // self.mouth_animation_speed
-        ) % 2
+        direction_key = {
+            Direction.EAST: "right",
+            Direction.WEST: "left",
+            Direction.NORTH: "up",
+            Direction.SOUTH: "down",
+        }.get(direction, "right")
 
-        image = (
-            self.assets.pacman_sprite
-            if animation_frame == 0
-            else self.assets.pacman_closed_sprite
-        )
-
-        angles = {
-            Direction.EAST: 0,
-            Direction.WEST: 180,
-            Direction.NORTH: 90,
-            Direction.SOUTH: 270,
-        }
+        frames = self.assets.pacman_sprites[direction_key]
+        frame_index = (now // self.mouth_animation_speed) % len(frames)
+        image = frames[frame_index]
 
         sprite_size = self.get_sprite_size()
 
-        sprite = pygame.transform.scale(
+        return pygame.transform.scale(
             image,
             (sprite_size, sprite_size),
-        )
-
-        return pygame.transform.rotate(
-            sprite,
-            angles.get(direction, 0),
         )
 
     def get_ghost_sprite(
