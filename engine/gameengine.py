@@ -5,7 +5,7 @@ from engine.creatures import Ghost, GhostState, Player
 from engine.snapshot import GameSnapshot
 from engine.grid import Grid
 from engine.adapter import _generate_grid
-from engine.errors import GridError, InvalidInputError
+from engine.errors import EngineConfigError, GridError, InvalidInputError
 from engine.difficulty import DifficultyProfile, compute_difficulty_profile
 
 MAX_DT: Final = 0.1
@@ -49,11 +49,17 @@ class Engine:
         self.config = config
 
         if self.config.lives < 1:
-            raise ValueError("Cannot start game with 0 lives!")
+            raise EngineConfigError(
+                "Cannot start game with fewer than 1 life."
+            )
         if len(self.config.levels) == 0:
-            raise ValueError("Config must have at least one level!")
+            raise EngineConfigError(
+                "Configuration must have at least one level."
+            )
 
-        self._rng = random.Random()
+        self._level_rng = random.Random(self.config.seed)
+        self._ghost_seed = self.config.seed + 1
+        self._ghost_rng = random.Random(self._ghost_seed)
         self.score: int = 0
         self.level: int = 1
         self.lives: int = self.config.lives
@@ -81,7 +87,7 @@ class Engine:
         if level == 1:
             seed = self.config.seed
         else:
-            seed = self._rng.randrange(2**32)
+            seed = self._level_rng.randrange(2**32)
         grid = _generate_grid(level_config.width, level_config.height, seed)
         player = Player(self._find_open_centre(grid))
         corners = grid.get_corners()
@@ -89,7 +95,7 @@ class Engine:
             level - 1, len(self.config.levels))
         ghosts = [
             Ghost(spawn_cell=c, home_corner=c, accuracy=difficulty.accuracy,
-                  rng=self._rng) for c in corners]
+                  rng=self._ghost_rng) for c in corners]
 
         pacgums: set[Cell] = set()
         supergums: set[Cell] = set()

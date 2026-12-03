@@ -9,11 +9,16 @@ from unittest.mock import patch
 
 from engine.bfs import path_finding
 from engine.creatures import Ghost, GhostState, Player, RESPAWN_DELAY
-from engine.errors import GridError
+from engine.errors import (
+    EngineConfigError,
+    EngineError,
+    GridError,
+    InvalidInputError,
+)
 from engine.gameengine import EDIBLE_DURATION, Engine, LevelSettings
 from engine.grid import Grid
 from engine.models import Cell, Direction, GameState
-from shell.config import LevelConfig
+from shell.config import ConfigLoader, LevelConfig
 
 
 @dataclass
@@ -45,6 +50,85 @@ def small_grid(edges: int) -> Grid:
             cells[row + direction.row_step][col + direction.col_step] &= (
                 ~direction.opposite)
     return Grid(2, 2, cells)
+
+
+class EngineErrorTests(unittest.TestCase):
+    def test_invalid_engine_configuration_raises_engine_error(self) -> None:
+        cases = (
+            (TestConfig(lives=0), "fewer than 1 life"),
+            (TestConfig(levels=[]), "at least one level"),
+        )
+        for config, message in cases:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(EngineConfigError, message):
+                    Engine(config)
+
+    def test_invalid_input_is_an_engine_error(self) -> None:
+        self.assertTrue(issubclass(InvalidInputError, EngineError))
+
+    def test_out_of_bounds_wall_lookup_explains_cell_and_grid(self) -> None:
+        grid = Grid(2, 2, [[15, 15], [15, 15]])
+        with self.assertRaisesRegex(
+            GridError,
+            r"Cell Cell\(row=-1, col=0\).*height=2, width=2",
+        ):
+            grid.walls_here(Cell(-1, 0))
+
+
+class EngineRandomnessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.grid = Grid(5, 3, [[0] * 5 for _ in range(3)])
+
+    def _record_level_seeds(self, private_seed: int) -> list[int]:
+        config = TestConfig(
+            seed=42,
+            levels=[LevelConfig(5, 3)] * 3,
+        )
+        seeds: list[int] = []
+
+        def generate(width: int, height: int, seed: int) -> Grid:
+            seeds.append(seed)
+            return self.grid
+
+        with patch("engine.gameengine._generate_grid", side_effect=generate):
+            engine = Engine(config)
+            engine._ghost_rng.seed(private_seed)
+            engine.invincible = True
+            for _ in range(10):
+                engine._move_ghosts()
+            engine._load_level(2)
+            engine._load_level(3)
+
+        return seeds
+
+    def test_ghost_seed_does_not_change_later_level_seeds(self) -> None:
+        self.assertEqual(
+            self._record_level_seeds(private_seed=7),
+            self._record_level_seeds(private_seed=99),
+        )
+
+    def test_same_ghost_seed_reproduces_ghost_positions(self) -> None:
+        config = TestConfig()
+        traces: list[list[tuple[Cell, ...]]] = []
+
+        for _ in range(2):
+            with patch(
+                "engine.gameengine._generate_grid",
+                return_value=self.grid,
+            ):
+                engine = Engine(config)
+            engine.invincible = True
+            trace = []
+            for _ in range(10):
+                engine._move_ghosts()
+                trace.append(tuple(ghost.position for ghost in engine.ghosts))
+            traces.append(trace)
+
+        self.assertEqual(traces[0], traces[1])
+
+    def test_ghost_seed_is_not_a_config_option(self) -> None:
+        config = ConfigLoader.parse({"seed": 42, "ghost_seed": 1234})
+        self.assertFalse(hasattr(config, "ghost_seed"))
 
 
 class CollisionTests(unittest.TestCase):
@@ -450,7 +534,7 @@ class GeneratedMazeTests(unittest.TestCase):
                 rng = random.Random(seed)
                 engine = Engine(TestConfig(
                     seed=seed, levels=[LevelConfig(15, 11)]))
-                engine._rng.seed(seed)
+                engine._ghost_rng.seed(seed)
                 engine.invincible = seed % 2 == 0
                 engine.speed = seed % 3 == 0
                 engine.freeze = seed % 4 == 0

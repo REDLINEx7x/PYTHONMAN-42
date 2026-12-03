@@ -164,10 +164,16 @@ class GameRenderer:
             for index in range(len(previous_snapshot.ghosts))
         ]
 
-        self.ghost_targets = [
-            (float(position.row), float(position.col))
-            for position, _, _ in death_snapshot.ghosts
-        ]
+        # Frozen ghosts must stay at their interpolated positions, even
+        # while the player finishes moving into visual contact.
+        self.ghost_targets = (
+            self.ghost_starts.copy()
+            if death_snapshot.freeze
+            else [
+                (float(position.row), float(position.col))
+                for position, _, _ in death_snapshot.ghosts
+            ]
+        )
 
         self.death_position = self.player_start
         self.death_ghost_positions = self.ghost_starts.copy()
@@ -303,6 +309,8 @@ class GameRenderer:
         self.contact_progress = progress
 
         if progress >= 1.0:
+            if self.continue_frozen_contact():
+                return
             # Logical collision exists, but sprite masks
             # did not overlap. Report the inconsistency
             # and finish the death instead of freezing forever.
@@ -311,6 +319,43 @@ class GameRenderer:
                 "visual pixel contact."
             )
             self.start_dissolving(now)
+
+    def continue_frozen_contact(self) -> bool:
+        snapshot = self.death_snapshot
+        if (snapshot is None or not snapshot.freeze
+                or not self.collision_indices):
+            return False
+
+        target = min(
+            (self.ghost_starts[index] for index in self.collision_indices),
+            key=lambda position: math.dist(self.death_position, position),
+        )
+        if self.player_target == target:
+            return False
+
+        # Reach the shared cell first, then follow its corridor toward the
+        # frozen sprite. This avoids cutting diagonally across a corner.
+        self.player_start = self.death_position
+        self.player_target = target
+        row_delta = target[0] - self.player_start[0]
+        col_delta = target[1] - self.player_start[1]
+        if abs(row_delta) > abs(col_delta):
+            self.death_direction = (
+                Direction.SOUTH if row_delta > 0 else Direction.NORTH
+            )
+        elif col_delta:
+            self.death_direction = (
+                Direction.EAST if col_delta > 0 else Direction.WEST
+            )
+        self.contact_duration = max(
+            0.001,
+            math.dist(self.player_start, target)
+            * (0.1 if snapshot.speed else 0.2),
+        )
+        self.contact_progress = 0.0
+        self.contact_steps = self.calculate_contact_steps()
+        self.death_animation.start_contact()
+        return True
 
     def start_dissolving(
         self,

@@ -19,7 +19,15 @@ def main() -> None:
         return
 
     try:
-        renderer = Renderer(config)
+        try:
+            renderer = Renderer(config)
+        except (OSError, pygame.error) as error:
+            print(
+                f"Error: Cannot initialize the display or load game assets: "
+                f"{error}",
+                file=sys.stderr,
+            )
+            return
         renderer.run()
     except EngineError as error:
         print(f"Error: Cannot continue the game: {error}", file=sys.stderr)

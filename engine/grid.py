@@ -74,7 +74,10 @@ class Grid:
 
     def walls_here(self, cell: Cell) -> int:
         if not self.in_bounds(cell):
-            raise GridError()
+            raise GridError(
+                f"Cell {cell} is outside grid bounds "
+                f"(height={self._height}, width={self._width})."
+            )
         return self._cells[cell.row][cell.col]
 
     def get_corners(self) -> list[Cell]:
