@@ -395,7 +395,7 @@ class GameRenderer:
 
     @property
     def pacman_sprite(self) -> pygame.Surface:
-        return self.assets.pacman_sprite
+        return self.assets.pacman_sprites["right"][0]
 
     @property
     def ghost_sprites(self) -> list[pygame.Surface]:
