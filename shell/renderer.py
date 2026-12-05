@@ -4,8 +4,7 @@ from shell.config import Config
 from shell.rendering.game_renderer import GameRenderer
 from shell.resources import resource_path
 from engine.gameengine import Engine
-from engine.models import Direction
-from engine.gameengine import GameState
+from engine.models import Direction, GameState
 from pathlib import Path
 from engine.snapshot import GameSnapshot
 
@@ -25,8 +24,9 @@ class Renderer:
         self.selected_option = 0
         self.name_cursor_visible = True
         self.name_cursor_last_toggle = pygame.time.get_ticks()
-        self.name_input_button_rect = None
-        self.result_continue_button_rect = None
+        self.name_input_button_rect: pygame.Rect | None = None
+        self.result_continue_button_rect: pygame.Rect | None = None
+        self.menu_container_rect: pygame.Rect | None = None
         self.facing_direction = Direction.EAST
         # Configuration
         self.config = config
@@ -67,7 +67,7 @@ class Renderer:
         self.game_renderer = GameRenderer(self.screen)
 
         # Application state
-        self.engine = None
+        self.engine: Engine | None = None
         self.current_screen = "menu"
         self.player_name = ""
         self.final_score = 0
@@ -151,9 +151,10 @@ class Renderer:
             self.screen.fill((8, 12, 24))
 
     def draw_menu(self) -> None:
-        self.menu_rects = self.menu_screen.draw(
+        self.menu_rects, self.menu_container_rect = self.menu_screen.draw(
             self.selected_option, self.game_renderer.pacman_sprite,
             self.game_renderer.ghost_sprites,
+            self.game_renderer.assets.main_menu_image,
         )
 
     def draw_highscores(self) -> None:
@@ -375,12 +376,23 @@ class Renderer:
                             )
 
                     elif event.type == pygame.MOUSEMOTION:
+                        hovered = False
                         for index, rect in enumerate(
                             getattr(self, "menu_rects", [])
                         ):
                             if rect.collidepoint(event.pos):
                                 self.selected_option = index
+                                hovered = True
                                 break
+                        if not hovered:
+                            container = getattr(
+                                self, "menu_container_rect", None
+                            )
+                            if (
+                                container is None
+                                or not container.collidepoint(event.pos)
+                            ):
+                                self.selected_option = 0
 
                     elif (
                         event.type == pygame.MOUSEBUTTONDOWN
@@ -447,11 +459,13 @@ class Renderer:
                         elif event.key == pygame.K_p:
                             self.is_paused = not self.is_paused
 
+                            assert self.engine is not None
                             if self.is_paused:
                                 self.engine.pause_game()
                             else:
                                 self.engine.resume_game()
                         elif not self.is_paused:
+                            assert self.engine is not None
                             if event.key in (pygame.K_UP, pygame.K_w):
                                 self.facing_direction = Direction.NORTH
                                 self.engine.set_direction(Direction.NORTH)

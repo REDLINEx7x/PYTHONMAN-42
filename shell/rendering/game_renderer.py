@@ -3,7 +3,7 @@ import math
 import pygame
 
 from engine.grid import Grid
-from engine.models import Direction
+from engine.models import Cell, Direction
 from engine.snapshot import GameSnapshot
 from engine.creatures import GhostState
 from .layout import GameLayout
@@ -106,7 +106,9 @@ class GameRenderer:
     def draw_controls_bar(self) -> None:
         self.hud_renderer.draw_controls_bar()
 
-    def draw_ghost_panel(self, ghosts) -> None:
+    def draw_ghost_panel(
+        self, ghosts: list[tuple[Cell, Cell, GhostState]],
+    ) -> None:
         if (
             self.death_animation.active
             and self.death_snapshot is not None

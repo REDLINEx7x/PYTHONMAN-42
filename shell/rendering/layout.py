@@ -15,4 +15,3 @@ class GameLayout:
         self.maze_box_height: int
         self.cell_width: float
         self.cell_height: float
-

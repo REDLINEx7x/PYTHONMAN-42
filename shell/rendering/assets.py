@@ -40,3 +40,7 @@ class Assets:
         self.eaten_sprite = pygame.image.load(
             str(sprite_path / "ghost_eaten.png")
         ).convert_alpha()
+
+        self.main_menu_image = pygame.image.load(
+            str(sprite_path / "main_menu.png")
+        ).convert_alpha()

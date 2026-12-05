@@ -3,7 +3,8 @@
 
 import json
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Sequence, cast
+from engine.gameengine import LevelSettings
 
 
 MIN_LEVEL_SIZE = 4
@@ -30,7 +31,8 @@ class Config:
     points_per_ghost: int = 200
     seed: int = 42
     level_max_time: int = 90
-    levels: list[LevelConfig] = field(
+    level_timeout: float = 90.0
+    levels: Sequence[LevelSettings] = field(
         default_factory=lambda: [
             LevelConfig(15, 11),
             LevelConfig(15, 13),
@@ -44,10 +46,6 @@ class Config:
             LevelConfig(25, 21),
         ]
     )
-
-    @property
-    def level_timeout(self) -> int:
-        return self.level_max_time
 
 
 class ConfigLoader:
@@ -143,6 +141,8 @@ class ConfigLoader:
 
             if type(value) is int and value >= minimum:
                 setattr(config, name, value)
+                if name == "level_max_time":
+                    config.level_timeout = float(value)
             else:
                 print(
                     f"Warning: Invalid {name}. Using default."
@@ -221,9 +221,9 @@ class ConfigLoader:
                     )
 
                     valid_levels.extend(
-                        config.levels[
+                        cast(list[LevelConfig], config.levels[
                             len(valid_levels):MIN_LEVEL_COUNT
-                        ]
+                        ])
                     )
 
                 config.levels = valid_levels

@@ -1,6 +1,7 @@
 import pygame
 from .layout import GameLayout
 from .assets import Assets
+from engine.models import Cell
 from engine.creatures import GhostState
 
 
@@ -15,7 +16,9 @@ class GhostPanel:
         self.layout = layout
         self.assets = assets
 
-    def draw_ghost_panel(self, ghosts) -> None:
+    def draw_ghost_panel(
+        self, ghosts: list[tuple[Cell, Cell, GhostState]],
+    ) -> None:
         screen_width, _ = self.screen.get_size()
 
         # Same dimensions and alignment as SCORE

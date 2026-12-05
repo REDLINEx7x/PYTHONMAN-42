@@ -48,7 +48,7 @@ class InstructionsScreen(BaseScreen):
         )
 
         # Main container
-        panel_width = min(950, screen_width - 60)
+        panel_width = min(800, screen_width - 60)
         panel_height = 690
 
         panel = pygame.Rect(
