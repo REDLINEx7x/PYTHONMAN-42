@@ -1,3 +1,4 @@
+import random
 from enum import Enum
 from engine.models import Cell, Direction
 from engine.grid import Grid
@@ -49,7 +50,8 @@ class GhostState(Enum):
 
 class Ghost:
     def __init__(
-        self, spawn_cell: Cell, home_corner: Cell, rng, accuracy
+        self, spawn_cell: Cell, home_corner: Cell,
+        rng: random.Random, accuracy: float,
     ) -> None:
         self.spawn_cell = spawn_cell
         self.home_corner = home_corner
