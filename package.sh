@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-set -euo pipefail
 
-rm -rf build dist
-pyinstaller --clean --noconfirm pac-man.spec
+set -e
 
-cp config.json dist/pac-man/config.json
-cp INSTRUCTIONS.txt dist/pac-man/INSTRUCTIONS.txt
-cp .itch.toml dist/pac-man/.itch.toml
+cd "$(dirname "$0")"
 
-# N-zippiw dakhil dist/pac-man bach .itch.toml w pac-man y-kouno f root dyal zip
-(cd dist/pac-man && zip -r ../pac-man.zip .)
+uv sync
 
-echo "Build ready: dist/pac-man.zip"
+uv run pyinstaller \
+    --noconfirm \
+    --clean \
+    --onedir \
+    --name PacMan \
+    --add-data "assets:assets" \
+    pac-man.py
+
+cp config.json dist/PacMan/
+cp README.md dist/PacMan/
+
+cd dist
+
+zip -r PacMan-linux.zip PacMan
