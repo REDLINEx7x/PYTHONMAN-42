@@ -8,8 +8,8 @@ from engine.adapter import _generate_grid
 from engine.errors import EngineConfigError, GridError, InvalidInputError
 from engine.difficulty import DifficultyProfile, compute_difficulty_profile
 
-MAX_DT: Final = 0.1
-PLAYER_INTERVAL: Final = 0.2
+MAX_DT: Final = 0.2
+PLAYER_INTERVAL: Final = 0.3
 GHOST_EDIBLE_SLOWDOWN: Final = 2.0
 SPEED_FACTOR: Final = 0.5
 EDIBLE_DURATION: Final = 5.0
@@ -182,6 +182,9 @@ class Engine:
 
     def _move_player(self) -> None:
         self.pacu.update_position(self.grid)
+        # Resolve contact before a pickup can change the ghosts' state.
+        if self._handle_collisions():
+            return
         if self.pacu.position in self.pacgums:
             self.pacgums.remove(self.pacu.position)
             self.score += self.config.points_per_pacgum
@@ -195,7 +198,6 @@ class Engine:
             for ghost in self.ghosts:
                 if ghost.state != GhostState.EATEN:
                     ghost.change_state(GhostState.FRIGHTENED)
-        self._handle_collisions()
         if self.state == GameState.PLAYING:
             self._check_win()
 
