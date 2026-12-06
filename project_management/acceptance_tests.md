@@ -1,5 +1,124 @@
 # Acceptance Test Plan and Results
 
+## Current checkout audit — 2026-12-06
+
+This section supersedes historical status claims below for the current working
+checkout. It is an audit, not a release approval. Production behavior was not
+changed during this audit; the pre-existing collision-order edit was preserved.
+
+### Work completed
+
+- Inspected the engine, configuration, application entry point, renderer, screens,
+  rendering helpers, highscores, resources, dependency files, Makefile, packaging
+  script, README and project-management records.
+- Repaired test discovery by adding `tests/__init__.py` and shared fixtures in
+  `tests/support.py`. Three suites imported a missing `test_collisions.py`.
+- Updated stale tests for the current 4–35 dimension limits, `EngineConfigError`,
+  separate random streams and the documented unused `pacgum` key. Corrected a
+  randomized-test assertion that incorrectly demanded collision handling for
+  nonpositive time steps. These were test defects, not production bugs.
+- Added persistent highscore, asset, animation, UI and collision audit tests.
+  Fixed typing/formatting in the test files so repository checks can run.
+- Installed the locked dependencies in a separate environment under `/tmp` using
+  `uv sync --locked`; the original development environment was preserved.
+- Used temporary highscore files for every destructive/file-failure test.
+
+### Measured results
+
+| Area | Result and limits |
+| --- | --- |
+| Full automated suite | **109 test methods: 99 pass; 10 contain failures/errors.** Unittest reports 7 assertion failures and 7 errors including parameterized subcases. This is NOT a passing suite. |
+| Static checks | Repository flake8 and required mypy flags pass; mypy checks 43 files including tests. Production syntax compilation passes. |
+| Installation | Fresh locked installation succeeds; `uv lock --check --offline` succeeds; existing environment `pip check` reports no broken requirements. |
+| Maze/engine | 64 seeded action simulations, six complete two-level collection playthroughs, independent shortest-path comparisons on all 16 small layouts, and all 162 combinations of four ghost states/invincibility pass. Normal-ghost collision before supergum pickup passes. |
+| Generated placement | 42 size/seed cases pass, including 4×4, 4×35, 35×4, 35×35 and all built-in sizes. Four ghosts, four corner supergums, disjoint pellets and an empty player spawn verified. |
+| Application | Real headless startup, keyboard and mouse menu navigation, all movement mappings, pause/resume, all mouse cheats, ten-level advancement, victory/defeat-to-name-entry, validation, save/reload and exit pass. |
+| Animation | Movement interpolation, teleport handling, dissolve timing, timeout death and ghost-contact deaths with/without freeze pass. |
+| Assets/resources | All 29 PNG files decode; source and simulated frozen resource paths pass. |
+| Scores | Validation, sorting, top ten, ties, repeat loads, normal persistence, malformed records, missing files, invalid UTF-8 and permission-error handling pass. Failure preservation and oversized numbers do not. |
+| Visual inspection | Captured all main views at 800×600, 1280×720 and 1920×1080; inspected selected captures. Confirmed clipping/overlap at smaller sizes. Not a full human desktop playthrough. |
+| Packaging | `bash -n package.sh` passes, but a current package cannot be built because `pac-man.spec` and `.itch.toml` are missing. Did not run the script's destructive cleanup or restore a stash. |
+
+Standard-library trace measured line execution, not branch coverage: configuration
+and highscores 100%, engine core 99%, renderer 86%, game renderer 88%, highscores
+screen 76%. All executable production modules were exercised; `ghosts_chase.py`
+and package initializers contain no executable game behavior. Subprocess and
+separate visual probes are not included in those percentages. Executed lines can
+still be wrong, as the failing tests demonstrate.
+
+### Confirmed fixes needed, in priority order
+
+1. **Release build blocked:** restore/recreate the missing specification and
+   itch manifest, then build and test a newly extracted archive. `package.sh`
+   currently assumes both exist and deletes build outputs before checking them.
+2. **Leaderboard data-loss risk:** `HighscoreManager.save()` opens the destination
+   with `"w"` before serialization finishes. Injecting an `OSError` during the
+   write leaves the existing leaderboard empty. Use a temporary file and atomic
+   replacement. Return/report save failure to the name-entry UI, which currently
+   returns to the menu after the console warning.
+3. **Invalid-data crashes:** a 401-digit `level_max_time` raises `OverflowError`
+   converting to float; a 10,000-digit integer in a highscore file raises an
+   uncaught `ValueError` during startup. Oversized JSON integers and embedded-NUL
+   paths also escape `ConfigLoader.load()` instead of using defaults. The CLI
+   catches configuration `ValueError`, but not the timeout overflow or highscore
+   startup failure. Add finite/range validation and appropriate parse handling.
+4. **UI does not fit smaller displays:** the instructions panel extends to y=895,
+   clipping on a 720-high screen. The leaderboard bottom extends below 720 and
+   its back instruction overlaps content. At 800×600 the ghost radar text overlaps
+   and power-panel labels are clipped; the menu footer crosses the menu choices.
+   Scale/reflow layout and fonts or enforce/document a supported minimum size.
+5. **Engine tick after death:** a fatal player move resets accumulators but
+   `dt_update()` continues and adds the same frame's dt to the ghost accumulator.
+   The regression observes 0.1 instead of the reset value 0.0. Stop the tick when
+   a player move loses a life.
+6. **Invincibility plus occupied supergum:** the ghost becomes frightened but is
+   not eaten in the pickup tick. Resolve the newly edible overlap immediately
+   after activation without reversing lethal-collision-before-pickup ordering.
+7. **Nonfinite dt accepted:** `NaN` can zero the timer and cost a life; infinities
+   are accepted/ignored inconsistently. Reject nonfinite values without mutation.
+8. **Duplicate timeout fields diverge:** `Config(level_max_time=123)` still gives
+   `level_timeout == 90.0`; changing the former later has the same issue. JSON
+   parsing synchronizes them, direct construction does not. Use one source of
+   truth or synchronize construction and updates.
+9. **Runtime error handling gap:** display/asset `OSError` and `pygame.error` are
+   handled during Renderer construction, but injected failures during `run()`
+   escape with tracebacks. Cleanup still runs. Extend handling around runtime
+   operations that can raise these expected environmental errors.
+
+### Finish or decide before release
+
+- Update README claims that no tests exist and that supergums precede destination
+  collisions. Update the acceptance matrix, Kanban and AI-use statement to reflect
+  the actual submitted tests/code rather than historical revision claims.
+- Add missing production docstrings: AST inspection finds **160 classes/functions**
+  without one. Passing flake8/mypy does not establish this documentation rule.
+- Decide whether subsequent levels must differ across new games. The separate
+  maze RNG is seeded with the fixed config seed, so level 2 repeats across new
+  games with identical settings; reproduced directly and documented in README.
+- Implement or remove the unused `pacgum` setting and `DifficultyProfile.hunters`.
+  The empty `ghosts_chase.py` and no-op movement-animation reset are cleanup items,
+  not demonstrated runtime failures (interpolation is currently stateless).
+- Profile large-maze frightened AI on target hardware. A local 35×35 sample of
+  30 ghost updates averaged 22.56 ms, maximum 26.28 ms; these occasional updates
+  exceed a 60-FPS frame budget, but are not a universal performance benchmark.
+- Keep the new tests in the submitted repository; they currently appear as
+  untracked files. Rerun all checks after fixing the recorded failures.
+- Still unverified: full physical-display/mouse/high-DPI playthrough, packaged
+  executable and final downloaded artifact, published game-page access, Python
+  3.10 compatibility and other operating systems, and the evaluator's separately
+  supplied maze wheel. The local wheel's archive integrity passes; that does not
+  validate an independently supplied copy.
+
+Reproduce the suite with `make test` (or
+`.venv/bin/python -m unittest discover -s tests -v`) and static checks with
+`make lint` after activating the environment. The deliberate failing assertions
+remain as regression targets; none have been marked as expected failures.
+
+---
+
+## Historical acceptance record
+
+
 Owners: **moamhouc and hiouzddou**. Updated **2026-12-05**.
 
 PASS means the stated scope passed; PARTIAL means additional checks remain;
