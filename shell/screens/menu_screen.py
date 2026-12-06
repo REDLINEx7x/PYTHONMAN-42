@@ -13,8 +13,6 @@ class MenuScreen(BaseScreen):
     ) -> tuple[list[pygame.Rect], pygame.Rect]:
         screen_width, screen_height = self.screen.get_size()
 
-        # self.screen.fill((8, 12, 24))
-
         menu_font = pygame.font.Font(None, 36)
         footer_font = pygame.font.Font(None, 23)
 
@@ -25,13 +23,6 @@ class MenuScreen(BaseScreen):
                 center=(screen_width // 2, screen_height // 5)
             ),
         )
-
-        # self.screen.blit(
-        #     main_menu_image,
-        #     main_menu_image.get_rect(
-        #         center=(screen_width // 2, screen_height // 5)
-        #     ),
-        # )
 
         # Decorative Pac-Man
         pacman = pygame.transform.scale(
