@@ -38,7 +38,7 @@ class InstructionsScreen(BaseScreen):
         )
 
         subtitle = subtitle_font.render(
-            "WELCOME TO PYTHONMAN-42",
+            "WELCOME TO PAC-MAN-42",
             True,
             (133, 169, 255),
         )

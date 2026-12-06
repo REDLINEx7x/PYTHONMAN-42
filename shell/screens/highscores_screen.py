@@ -41,19 +41,19 @@ class HighscoresScreen(BaseScreen):
             "HALL OF FAME", True, gold
         )
         title_rect = title.get_rect(
-            center=(screen_width // 2, 65)
+            center=(screen_width // 2, 115)
         )
         self.screen.blit(title, title_rect)
 
         subtitle = subtitle_font.render(
-            "THE LEGENDS OF PYTHONMAN-42",
+            "THE LEGENDS OF PAC-MAN-42",
             True,
             (133, 169, 255),
         )
         self.screen.blit(
             subtitle,
             subtitle.get_rect(
-                center=(screen_width // 2, 110)
+                center=(screen_width // 2, 160)
             ),
         )
 
