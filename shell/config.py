@@ -10,6 +10,11 @@ from engine.gameengine import LevelSettings
 MIN_LEVEL_SIZE = 4
 MAX_LEVEL_SIZE = 35
 MIN_LEVEL_COUNT = 10
+LEVEL_MAX_TIME = 1000
+MAX_LIVES = 100
+MAX_POINTS_PER_PACGUM = 1000
+MAX_PONTS_PER_SUPER_PACGUME = 1000
+MAX_POINTS_PER_GHOSTS = 1000
 
 
 @dataclass
@@ -125,21 +130,25 @@ class ConfigLoader:
                 )
 
         numeric_fields = (
-            ("lives", 1),
-            ("points_per_pacgum", 0),
-            ("points_per_super_pacgum", 0),
-            ("points_per_ghost", 0),
-            ("pacgum", 0),
-            ("level_max_time", 1),
+            ("lives", 1, MAX_LIVES),
+            ("points_per_pacgum", 0, MAX_POINTS_PER_PACGUM),
+            ("points_per_super_pacgum", 0, MAX_PONTS_PER_SUPER_PACGUME),
+            ("points_per_ghost", 0, MAX_POINTS_PER_GHOSTS),
+            ("pacgum", 0, MAX_POINTS_PER_PACGUM),
+            ("level_max_time", 1, LEVEL_MAX_TIME),
         )
 
-        for name, minimum in numeric_fields:
+        for name, minimum, maximum in numeric_fields:
             if name not in data:
                 continue
 
             value = data[name]
 
-            if type(value) is int and value >= minimum:
+            if (
+                type(value) is int
+                and value >= minimum
+                and value <= maximum
+            ):
                 setattr(config, name, value)
                 if name == "level_max_time":
                     config.level_timeout = float(value)
