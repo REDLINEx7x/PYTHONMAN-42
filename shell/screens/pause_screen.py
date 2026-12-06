@@ -4,7 +4,10 @@ from .base_screen import BaseScreen
 
 class PauseScreen(BaseScreen):
 
+    """Display pause status and keyboard instructions over the game."""
+
     def draw(self) -> None:
+        """Dim the current surface and draw pause and return instructions."""
         screen_width, screen_height = self.screen.get_size()
 
         # Dark transparent overlay covering the screen

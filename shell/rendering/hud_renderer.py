@@ -3,11 +3,14 @@ from .layout import GameLayout
 
 
 class HUDRenderer:
+    """Draw score, lives, level, timer, and control hints."""
+
     def __init__(
         self,
         screen: pygame.Surface,
         layout: GameLayout,
     ) -> None:
+        """Store the surface and shared maze layout for HUD placement."""
         self.screen = screen
         self.layout = layout
 
@@ -19,6 +22,7 @@ class HUDRenderer:
         time_left: int,
         status: str = "PLAYING",
     ) -> None:
+        """Draw score, lives, level, nonnegative time, and status boxes."""
         screen_width = self.screen.get_width()
 
         margin = 30
@@ -81,6 +85,7 @@ class HUDRenderer:
 
     def draw_controls_bar(self) -> None:
         # Position below the maze
+        """Draw pause and return-to-menu shortcuts beneath the maze."""
         bar_width = min(520, self.layout.maze_box_width)
         bar_height = 36
 

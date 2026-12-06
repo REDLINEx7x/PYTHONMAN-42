@@ -61,6 +61,8 @@ _OPPOSITES: dict[Direction, Direction] = {
 
 class GameState(Enum):
 
+    """Represent active, paused, completed, and terminal game states."""
+
     PLAYING = 1
     PAUSED = 2
     LEVEL_WON = 3

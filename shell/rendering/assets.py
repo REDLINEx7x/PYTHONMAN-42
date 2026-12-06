@@ -4,7 +4,13 @@ from shell.resources import resource_path
 
 
 class Assets:
+    """Load directional player frames and ghost and menu images."""
+
     def __init__(self) -> None:
+        """
+        Load bundled images and convert sprites for the initialized
+        display.
+        """
         sprite_path = Path(resource_path("assets/sprites"))
 
         self.pacman_sprites: dict[str, list[pygame.Surface]] = {}

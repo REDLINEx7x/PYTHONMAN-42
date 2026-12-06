@@ -10,6 +10,8 @@ from engine.snapshot import GameSnapshot
 
 
 class CreatureRenderer:
+    """Render actor sprites, pixel contact, and the death dissolve effect."""
+
     def __init__(
         self,
         screen: pygame.Surface,
@@ -17,6 +19,10 @@ class CreatureRenderer:
         assets: Assets,
         animation: MovementAnimation,
     ) -> None:
+        """
+        Store shared rendering helpers and initialize actor death
+        animation.
+        """
         self.screen = screen
         self.layout = layout
         self.assets = assets
@@ -26,6 +32,7 @@ class CreatureRenderer:
         self.death_frame_time: int | None = None
 
     def get_sprite_size(self) -> int:
+        """Fit a square sprite inside the smaller cell axis with a margin."""
         return max(
             1,
             int(min(self.layout.cell_width, self.layout.cell_height)) - 4,
@@ -37,6 +44,7 @@ class CreatureRenderer:
         row: float,
         col: float,
     ) -> pygame.Rect:
+        """Center a sprite on an interpolated row and column."""
         center_x = self.layout.offset_x + round(
             (col + 0.5) * self.layout.cell_width
         )
@@ -54,6 +62,7 @@ class CreatureRenderer:
         direction: Direction,
         now: int,
     ) -> pygame.Surface:
+        """Select the directional mouth frame and scale it to the cell."""
         direction_key = {
             Direction.EAST: "right",
             Direction.WEST: "left",
@@ -78,6 +87,10 @@ class CreatureRenderer:
         snapshot: GameSnapshot,
         now: int,
     ) -> pygame.Surface:
+        """
+        Select and scale a state-specific ghost frame, flashing near
+        expiry.
+        """
         _, _, state = snapshot.ghosts[index]
 
         normal_sprite = self.assets.ghost_sprites[
@@ -118,6 +131,7 @@ class CreatureRenderer:
         snapshot: GameSnapshot,
         now: int,
     ) -> bool:
+        """Test overlap of opaque player and ghost sprite pixels."""
         player_sprite = self.get_pacman_sprite(
             direction,
             now,
@@ -161,6 +175,10 @@ class CreatureRenderer:
         col: float,
         direction: Direction,
     ) -> None:
+        """
+        Draw the player using the current or frozen frame and dissolve
+        state.
+        """
         now = (
             pygame.time.get_ticks()
             if self.death_frame_time is None
@@ -189,6 +207,9 @@ class CreatureRenderer:
         visual_positions: list[tuple[float, float]] | None = None,
         frozen_time: int | None = None,
     ) -> None:
+        """
+        Draw ghosts at interpolated or overridden positions and frame time.
+        """
         now = (
             pygame.time.get_ticks()
             if frozen_time is None
@@ -221,15 +242,18 @@ class CreatureRenderer:
             self.screen.blit(sprite, rect)
 
     def freeze_pacman_frame(self, now: int) -> None:
+        """Hold mouth animation at the supplied millisecond timestamp."""
         self.death_frame_time = now
 
     def reset_pacman_frame(self) -> None:
+        """Resume selecting player frames from the live Pygame clock."""
         self.death_frame_time = None
 
     def apply_death_effect(
         self,
         sprite: pygame.Surface,
     ) -> pygame.Surface:
+        """Return an alpha-converted sprite with dissolved blocks cleared."""
         sprite = sprite.convert_alpha()
 
         width, height = sprite.get_size()

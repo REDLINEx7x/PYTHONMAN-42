@@ -8,8 +8,8 @@ from engine.adapter import _generate_grid
 from engine.errors import EngineConfigError, GridError, InvalidInputError
 from engine.difficulty import DifficultyProfile, compute_difficulty_profile
 
-MAX_DT: Final = 0.2
-PLAYER_INTERVAL: Final = 0.3
+MAX_DT: Final = 0.1
+PLAYER_INTERVAL: Final = 0.2
 GHOST_EDIBLE_SLOWDOWN: Final = 2.0
 SPEED_FACTOR: Final = 0.5
 EDIBLE_DURATION: Final = 5.0
@@ -36,6 +36,8 @@ class EngineConfig(Protocol):
 
 
 class LevelData(NamedTuple):
+    """Group the generated maze, actors, collectibles, and difficulty."""
+
     grid: Grid
     player: Player
     ghosts: list[Ghost]
@@ -45,7 +47,12 @@ class LevelData(NamedTuple):
 
 
 class Engine:
+    """Own game rules, actors, scoring, timers, and level progression."""
+
     def __init__(self, config: EngineConfig) -> None:
+        """
+        Validate starting lives and levels, then initialize the first maze.
+        """
         self.config = config
 
         if self.config.lives < 1:
@@ -57,7 +64,7 @@ class Engine:
                 "Configuration must have at least one level."
             )
 
-        self._level_rng = random.Random(self.config.seed)
+        self._level_rng = random.Random()
         self._ghost_seed = self.config.seed + 1
         self._ghost_rng = random.Random(self._ghost_seed)
         self.score: int = 0
@@ -83,6 +90,7 @@ class Engine:
         self.invincible: bool = False
 
     def _build_level(self, level: int) -> LevelData:
+        """Build actors and reachable collectibles for a one-based level."""
         level_config = self.config.levels[level - 1]
         if level == 1:
             seed = self.config.seed
@@ -111,6 +119,9 @@ class Engine:
         return LevelData(grid, player, ghosts, pacgums, supergums, difficulty)
 
     def _load_level(self, level: int) -> None:
+        """
+        Replace the level and reset timers while retaining score and lives.
+        """
         data = self._build_level(level)
         self.level = level
         self.grid = data.grid
@@ -126,6 +137,9 @@ class Engine:
         self.difficulty = data.difficulty
 
     def dt_update(self, dt: float) -> None:
+        """
+        Advance a playing game by capped positive elapsed time in seconds.
+        """
         if dt <= 0:
             return
         if self.state != GameState.PLAYING:
@@ -181,6 +195,9 @@ class Engine:
             self._lose_life()
 
     def _move_player(self) -> None:
+        """
+        Move, resolve contact before pickups, then check level completion.
+        """
         self.pacu.update_position(self.grid)
         # Resolve contact before a pickup can change the ghosts' state.
         if self._handle_collisions():
@@ -202,6 +219,9 @@ class Engine:
             self._check_win()
 
     def _move_ghosts(self) -> None:
+        """
+        Move ghosts individually and stop the batch after a fatal contact.
+        """
         for ghost in self.ghosts:
             ghost.update_position(
                 self.grid, self.pacu.position,
@@ -211,6 +231,7 @@ class Engine:
                 return
 
     def _handle_collisions(self) -> bool:
+        """Resolve overlapping ghosts and return whether a life was lost."""
         here = [g for g in self.ghosts if g.position == self.pacu.position]
         for ghost in here:
             if ghost.state == GhostState.FRIGHTENED:
@@ -225,6 +246,9 @@ class Engine:
         return False
 
     def _lose_life(self) -> None:
+        """
+        Capture death state, then end the game or reset actors and timers.
+        """
         self.death_snapshot = self.get_snapshot()
 
         self.lives -= 1
@@ -244,6 +268,7 @@ class Engine:
         self.ghost_accumulator = 0.0
 
     def _check_win(self) -> bool:
+        """Set the completion state and return True when no pellets remain."""
         if self.pacgums or self.supergums:
             return False
         if self.level == len(self.config.levels):
@@ -253,6 +278,7 @@ class Engine:
         return True
 
     def continue_game(self) -> None:
+        """Load the next level only after the current level has been won."""
         if self.state == GameState.LEVEL_WON:
             self._load_level(self.level + 1)
 
@@ -264,16 +290,19 @@ class Engine:
         return max(0.0, min(1.0, self.player_accumulator / interval))
 
     def get_ghost_interval(self) -> float:
+        """Return the ghost step duration, including edible slowdown."""
         interval = self.difficulty.ghost_step_time
         if self.edible_timer > 0:
             interval *= GHOST_EDIBLE_SLOWDOWN
         return interval
 
     def get_ghost_step_progress(self) -> float:
+        """Return ghost interpolation progress clamped to zero through one."""
         interval = self.get_ghost_interval()
         return max(0.0, min(1.0, self.ghost_accumulator / interval))
 
     def get_snapshot(self) -> GameSnapshot:
+        """Copy current actor and collectible state for rendering."""
         ghosts_data = [
             (g.position, g.previous_position, g.state) for g in self.ghosts
         ]
@@ -315,21 +344,26 @@ class Engine:
         self.pacu.set_next_direction(direction)
 
     def toggle_invincible(self) -> None:
+        """Toggle protection from chasing ghosts; timeouts still cost lives."""
         self.invincible = not self.invincible
 
     def toggle_freeze(self) -> None:
+        """Toggle ghost movement without suspending collisions or timers."""
         self.freeze = not self.freeze
 
     def toggle_speed(self) -> None:
+        """Toggle the reduced player movement interval."""
         self.speed = not self.speed
 
     def add_extra_life(self) -> None:
+        """Add a life during play without exceeding MAX_LIVES."""
         if self.state != GameState.PLAYING:
             return
         if self.lives < MAX_LIVES:
             self.lives += 1
 
     def skip_level(self) -> None:
+        """Clear collectibles and complete the level during active play."""
         if self.state != GameState.PLAYING:
             return
         self.pacgums.clear()
@@ -337,6 +371,7 @@ class Engine:
         self._check_win()
 
     def reset_cheats(self) -> None:
+        """Disable cheats during play and cap remaining lives at three."""
         if self.state != GameState.PLAYING:
             return
 
@@ -347,14 +382,17 @@ class Engine:
             self.lives = 3
 
     def pause_game(self) -> None:
+        """Pause an actively playing game."""
         if self.state == GameState.PLAYING:
             self.state = GameState.PAUSED
 
     def resume_game(self) -> None:
+        """Resume a paused game without resetting its timers."""
         if self.state == GameState.PAUSED:
             self.state = GameState.PLAYING
 
     def _get_reachable_cells(self, grid: Grid, start: Cell) -> set[Cell]:
+        """Find cells connected to start through open passages."""
         reachable: set[Cell] = {start}
         stack: list[Cell] = [start]
 
@@ -367,6 +405,7 @@ class Engine:
         return reachable
 
     def _find_open_centre(self, grid: Grid) -> Cell:
+        """Find the nearest unsealed cell to center or raise GridError."""
         center = grid.get_center()
         if grid.walls_here(center) < 15:
             return center

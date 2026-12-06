@@ -17,8 +17,14 @@ from .screens.name_input_screen import NameInputScreen
 
 
 class Renderer:
+    """Coordinate Pygame events, engine updates, screens, and score entry."""
+
     def __init__(self, config: Config) -> None:
         # Initialize pygame
+        """
+        Initialize the display, assets, screens, clock, and stored
+        highscores.
+        """
         pygame.init()
         self.is_paused = False
         self.selected_option = 0
@@ -87,6 +93,7 @@ class Renderer:
         self.name_input_screen = NameInputScreen(self.screen)
 
     def draw_game(self) -> None:
+        """Draw the maze, actors, panels, HUD, and optional pause overlay."""
         if self.engine is None:
             return
         snapshot = self.engine.get_snapshot()
@@ -143,6 +150,7 @@ class Renderer:
             self.draw_pause()
 
     def draw_background(self) -> None:
+        """Draw the active screen background or a solid fallback color."""
         background = self.backgrounds.get(self.current_screen)
 
         if background is not None:
@@ -151,6 +159,7 @@ class Renderer:
             self.screen.fill((8, 12, 24))
 
     def draw_menu(self) -> None:
+        """Draw menu choices and retain their mouse hit rectangles."""
         self.menu_rects, self.menu_container_rect = self.menu_screen.draw(
             self.selected_option, self.game_renderer.pacman_sprite,
             self.game_renderer.ghost_sprites,
@@ -158,11 +167,13 @@ class Renderer:
         )
 
     def draw_highscores(self) -> None:
+        """Draw the stored leaderboard with its podium icons."""
         self.highscores_screen.draw(
             self.highscore_manager, self.podium_icons,
         )
 
     def draw_name_input(self) -> None:
+        """Draw score entry and retain cursor timing and button geometry."""
         (
             self.name_cursor_visible,
             self.name_cursor_last_toggle,
@@ -173,6 +184,7 @@ class Renderer:
         )
 
     def start_game(self) -> None:
+        """Create a fresh engine and clear pause, name, and death UI state."""
         self.engine = Engine(self.config)
         self.game_renderer.reset_death_animation()
         self.current_screen = "playing"
@@ -181,6 +193,7 @@ class Renderer:
         self.message = ""
 
     def activate_menu_option(self, option: int) -> bool:
+        """Activate a menu choice and return False when Quit is selected."""
         if option == 0:
             self.start_game()
 
@@ -202,6 +215,7 @@ class Renderer:
         return True
 
     def handle_name_input(self, event: pygame.event.Event) -> None:
+        """Handle name editing, validation, submission, or return to menu."""
         if event.key == pygame.K_ESCAPE:
             self.current_screen = "menu"
 
@@ -240,14 +254,19 @@ class Renderer:
                 self.message = ""
 
     def draw_instructions(self) -> None:
+        """Draw controls and game rules using the loaded actor sprites."""
         self.instructions_screen.draw(
             self.game_renderer.pacman_sprite, self.game_renderer.ghost_sprites,
         )
 
     def draw_pause(self) -> None:
+        """Draw the pause overlay above the current game view."""
         self.pause_screen.draw()
 
     def draw_game_over_or_won(self, won: bool) -> None:
+        """
+        Draw the result and retain its Continue button when a game exists.
+        """
         if self.engine is None:
             return
         self.result_continue_button_rect = self.result_screen.draw(
@@ -257,6 +276,10 @@ class Renderer:
     def get_player_facing_direction(
         self, snapshot: GameSnapshot
     ) -> Direction:
+        """
+        Infer heading from the last cell step, falling back to input
+        heading.
+        """
         previous_row, previous_col = snapshot.pacu_previous_position
         current_row, current_col = snapshot.pacu_position
 
@@ -278,6 +301,7 @@ class Renderer:
         return self.facing_direction
 
     def activate_cheat(self, key: int) -> None:
+        """Apply a numbered cheat only during active, unpaused gameplay."""
         if self.engine is None:
             return
         if self.engine.state != GameState.PLAYING:
@@ -307,6 +331,7 @@ class Renderer:
             self.engine.reset_cheats()
 
     def update_game(self, dt: float) -> None:
+        """Advance play or death animation, then handle completion states."""
         if self.engine is None:
             return
 
@@ -347,6 +372,10 @@ class Renderer:
             self.current_screen = "game_won"
 
     def run(self) -> None:
+        """
+        Process events, update gameplay, and render frames until exit is
+        requested.
+        """
         running = True
 
         while running:

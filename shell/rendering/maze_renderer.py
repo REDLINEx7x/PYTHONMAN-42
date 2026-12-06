@@ -5,11 +5,17 @@ from engine.models import Cell, Direction
 
 
 class MazeRenderer:
+    """Lay out the maze and draw its walls and collectibles."""
+
     def __init__(
         self,
         screen: pygame.Surface,
         layout: GameLayout,
     ) -> None:
+        """
+        Store the surface and layout and initialize wall colors and
+        thickness.
+        """
         self.screen = screen
         self.layout = layout
         self.wall_color = (35, 75, 220)
@@ -17,6 +23,10 @@ class MazeRenderer:
         self.wall_thickness = 5
 
     def draw_maze(self, grid: Grid) -> None:
+        """
+        Update shared cell geometry and draw every wall in the supplied
+        grid.
+        """
         screen_width, screen_height = self.screen.get_size()
 
         self.layout.grid_height = grid.get_height()
@@ -135,6 +145,9 @@ class MazeRenderer:
         supergums: frozenset[tuple[int, int]],
     ) -> None:
 
+        """
+        Draw power pellets at their cell centers using the current layout.
+        """
         for row, col in supergums:
             center_x = self.layout.offset_x + round(
                 (col + 0.5) * self.layout.cell_width
@@ -153,6 +166,10 @@ class MazeRenderer:
         self,
         pacgums: frozenset[tuple[int, int]],
     ) -> None:
+        """
+        Draw regular pellets at their cell centers using the current
+        layout.
+        """
         for row, col in pacgums:
             center_x = self.layout.offset_x + round(
                 (col + 0.5) * self.layout.cell_width

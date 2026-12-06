@@ -4,6 +4,8 @@ from .base_screen import BaseScreen
 
 class NameInputScreen(BaseScreen):
 
+    """Display final score, editable player name, and validation feedback."""
+
     def draw(
         self,
         final_score: int,

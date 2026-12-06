@@ -5,11 +5,17 @@ from shell.highscores import HighscoreManager
 
 class HighscoresScreen(BaseScreen):
 
+    """Display the leaderboard podium and remaining top-ten entries."""
+
     def draw(
         self,
         highscore_manager: HighscoreManager,
         podium_icons: list[pygame.Surface],
     ) -> None:
+        """
+        Draw up to ten sorted scores, podium icons, and an empty-list
+        fallback.
+        """
         screen_width, screen_height = self.screen.get_size()
 
         # Actual saved scores, highest first

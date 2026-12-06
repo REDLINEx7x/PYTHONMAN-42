@@ -7,6 +7,8 @@ from engine.models import Cell, Direction, GameState
 
 @dataclass(frozen=True)
 class GameSnapshot:
+    """Carry game state and interpolation data from the engine to the UI."""
+
     state: GameState
     score: int
     lives: int

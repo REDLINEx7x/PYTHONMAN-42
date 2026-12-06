@@ -4,11 +4,17 @@ from engine.gameengine import MAX_LIVES
 
 
 class CheatPanel:
+    """Draw cheat states and expose clickable ability rows."""
+
     def __init__(
         self,
         screen: pygame.Surface,
         layout: GameLayout,
     ) -> None:
+        """
+        Store the target surface and layout with initially empty hit
+        regions.
+        """
         self.screen = screen
         self.layout = layout
         self.cheat_rects: dict[int, pygame.Rect] = {}
@@ -17,6 +23,7 @@ class CheatPanel:
         self,
         position: tuple[int, int],
     ) -> int | None:
+        """Return the ability number under a position, or None."""
         for key, rect in self.cheat_rects.items():
             if rect.collidepoint(position):
                 return key
@@ -30,6 +37,7 @@ class CheatPanel:
         speed: bool,
         lives: int,
     ) -> None:
+        """Draw ability labels and states, refreshing their click regions."""
         screen_width, _ = self.screen.get_size()
 
         # Same dimensions and alignment as STATUS

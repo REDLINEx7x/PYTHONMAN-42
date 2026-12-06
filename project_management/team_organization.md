@@ -1,8 +1,8 @@
 # Team Organization
 
-Team: **moamhouc and hiouzddou**. Updated **2026-12-05**.
-Git identities: `REDLINEx7x` is **moamhouc**; `Hicham Ouzddou` and `OUTAJJAJT`
-are **hiouzddou**.
+Team: **moamhouc and hiouzddou**. Updated **2026-12-06**.
+Git identities: `REDLINEx7x` is **moamhouc**; `OUTAJJAJT`
+is **hiouzddou**.
 
 ## Original responsibilities
 
@@ -95,3 +95,12 @@ Technical integration fixes and current release blockers are tracked in
 - Show responsibilities here and one resolved integration issue in [blockers](blockers.md).
 - Finish with [acceptance tests](acceptance_tests.md): what passed, what remains,
   and which build will be presented.
+
+## Working-tree documentation follow-up — December 6
+
+AI-assisted work restored and expanded the unittest suite, refreshed the README
+and status records, and added 160 missing production class/function docstrings.
+These working-tree changes are separate from the historical commit-author table.
+Human review remains with the team; automated checks do not establish that a
+teammate has reviewed or approved the additions. Current validation and defense
+scope are recorded in [acceptance tests](acceptance_tests.md).

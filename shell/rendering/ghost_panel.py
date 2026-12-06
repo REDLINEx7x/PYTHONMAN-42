@@ -6,12 +6,18 @@ from engine.creatures import GhostState
 
 
 class GhostPanel:
+    """Draw the four ghost identities and their current states."""
+
     def __init__(
         self,
         screen: pygame.Surface,
         layout: GameLayout,
         assets: Assets,
     ) -> None:
+        """
+        Store the surface, maze layout, and sprite assets for the radar
+        panel.
+        """
         self.screen = screen
         self.layout = layout
         self.assets = assets
@@ -19,6 +25,9 @@ class GhostPanel:
     def draw_ghost_panel(
         self, ghosts: list[tuple[Cell, Cell, GhostState]],
     ) -> None:
+        """
+        Draw up to four ghost rows with state-specific sprites and labels.
+        """
         screen_width, _ = self.screen.get_size()
 
         # Same dimensions and alignment as SCORE

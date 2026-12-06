@@ -9,7 +9,10 @@ UNREACHABLE = 1000000
 
 
 class Player:
+    """Track player position, heading, and a buffered turn request."""
+
     def __init__(self, start_cell: Cell) -> None:
+        """Place the player at its spawn with no requested movement."""
         self.start_cell = start_cell
         self.position = start_cell
         self.previous_position = start_cell
@@ -23,6 +26,7 @@ class Player:
         self.wanted_direction = direction
 
     def update_position(self, grid: Grid) -> None:
+        """Apply a legal buffered turn and move at most one cell."""
         self.previous_position = self.position
         wanted = self.wanted_direction
         if wanted is not None and grid.can_move(self.position, wanted):
@@ -36,6 +40,7 @@ class Player:
             self.current_direction = None
 
     def reset(self) -> None:
+        """Return to spawn and clear movement and interpolation history."""
         self.position = self.start_cell
         self.previous_position = self.start_cell
         self.current_direction = None
@@ -43,16 +48,21 @@ class Player:
 
 
 class GhostState(Enum):
+    """Distinguish chasing, frightened, and temporarily eaten ghosts."""
+
     CHASE = 1
     FRIGHTENED = 2
     EATEN = 3
 
 
 class Ghost:
+    """Move through the maze and manage fleeing and delayed respawning."""
+
     def __init__(
         self, spawn_cell: Cell, home_corner: Cell,
         rng: random.Random, accuracy: float,
     ) -> None:
+        """Initialize spawn, home corner, random source, and chase accuracy."""
         self.spawn_cell = spawn_cell
         self.home_corner = home_corner
         self.position = spawn_cell
@@ -64,6 +74,7 @@ class Ghost:
         self.rng = rng
 
     def get_target_cell(self, player_position: Cell) -> Cell | None:
+        """Return the player cell while chasing, otherwise None."""
         if self.state == GhostState.CHASE:
             return player_position
         return None
@@ -71,6 +82,7 @@ class Ghost:
     def update_position(
         self, grid: Grid, player_position: Cell, ignore_pacu: bool = False,
     ) -> None:
+        """Take one legal chase, flee, or wandering step unless eaten."""
         self.previous_position = self.position
         if self.state == GhostState.EATEN:
             return
@@ -149,9 +161,11 @@ class Ghost:
         self.position = best_cell
 
     def change_state(self, new_state: GhostState) -> None:
+        """Set the ghost state without moving or changing its timers."""
         self.state = new_state
 
     def ghost_die(self) -> None:
+        """Mark the ghost eaten and start its respawn countdown."""
         self.change_state(GhostState.EATEN)
         # self.position = self.home_corner
         self.respawn_timer = RESPAWN_DELAY
@@ -177,6 +191,7 @@ class Ghost:
                 self.change_state(GhostState.CHASE)
 
     def reset(self) -> None:
+        """Return home in chase state and clear the respawn countdown."""
         self.position = self.home_corner
         self.previous_position = self.position
         self.respawn_timer = 0.0

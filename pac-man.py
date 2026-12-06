@@ -9,6 +9,7 @@ from shell.renderer import Renderer
 
 
 def main() -> None:
+    """Load the requested configuration, run the UI, and release Pygame."""
     if len(sys.argv) != 2:
         print("Usage: python3 pac-man.py config.json or make run")
         return

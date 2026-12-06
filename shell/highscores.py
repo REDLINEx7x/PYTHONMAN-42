@@ -6,10 +6,15 @@ class HighscoreManager:
     """Manage player's highscores."""
 
     def __init__(self, filename: str) -> None:
+        """Remember the score-file path and initialize an empty leaderboard."""
         self.filename = filename
         self.scores: list[dict[str, str | int]] = []
 
     def sort_score(self, name: str, score: int) -> None:
+        """
+        Insert an entry, sort descending, and retain the highest ten
+        scores.
+        """
         self.scores.append({
             "name": name,
             "score": score
@@ -23,6 +28,10 @@ class HighscoreManager:
         self.scores = self.scores[:10]
 
     def add(self, name: str, score: int) -> None:
+        """
+        Validate a nonblank name and nonnegative integer score before
+        insertion.
+        """
         if (
             not isinstance(name, str)
             or len(name) > 10

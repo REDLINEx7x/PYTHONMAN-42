@@ -3,9 +3,14 @@ from engine.errors import GridError
 
 
 class Grid:
+    """Store a copied wall grid and enforce legal corridor movement."""
+
     def __init__(
         self, width: int, height: int, cells: list[list[int]]
     ) -> None:
+        """
+        Validate dimensions, masks, and wall symmetry before copying cells.
+        """
         if width <= 0 or height <= 0:
             raise GridError("width and height must be positive")
 
@@ -37,24 +42,29 @@ class Grid:
         self._cells = [row[:] for row in cells]
 
     def get_height(self) -> int:
+        """Return the number of grid rows."""
         return self._height
 
     def get_width(self) -> int:
+        """Return the number of grid columns."""
         return self._width
 
     def in_bounds(self, cell: Cell) -> bool:
+        """Return whether the cell lies within the grid."""
         return (
             0 <= cell.row < self._height
             and 0 <= cell.col < self._width
         )
 
     def neighbor(self, cell: Cell, direction: Direction) -> Cell:
+        """Return the adjacent coordinate without checking walls or bounds."""
         return Cell(
             cell.row + direction.row_step,
             cell.col + direction.col_step,
         )
 
     def can_move(self, cell: Cell, direction: Direction) -> bool:
+        """Return whether a step stays in bounds and crosses no wall."""
         if not self.in_bounds(cell):
             return False
         neighbor = self.neighbor(cell, direction)
@@ -65,6 +75,7 @@ class Grid:
     def open_neighbors(
         self, cell: Cell
     ) -> list[tuple[Direction, Cell]]:
+        """List legal adjacent cells together with their directions."""
         moves: list[tuple[Direction, Cell]] = []
         for direction in Direction:
             if self.can_move(cell, direction):
@@ -73,6 +84,7 @@ class Grid:
         return moves
 
     def walls_here(self, cell: Cell) -> int:
+        """Return the cell wall mask or raise GridError outside the grid."""
         if not self.in_bounds(cell):
             raise GridError(
                 f"Cell {cell} is outside grid bounds "
@@ -81,6 +93,7 @@ class Grid:
         return self._cells[cell.row][cell.col]
 
     def get_corners(self) -> list[Cell]:
+        """Return top-left, top-right, bottom-left, and bottom-right cells."""
         top_left = Cell(0, 0)
         top_right = Cell(0, self._width - 1)
         bottom_left = Cell(self._height - 1, 0)
@@ -88,6 +101,7 @@ class Grid:
         return [top_left, top_right, bottom_left, bottom_right]
 
     def get_center(self) -> Cell:
+        """Return the center cell using integer division for each axis."""
         center_row = self._height // 2
         center_col = self._width // 2
         return Cell(center_row, center_col)

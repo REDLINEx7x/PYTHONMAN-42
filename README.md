@@ -111,9 +111,13 @@ make test
 
 `make lint` runs flake8 and mypy with the subject's required flags.
 `make lint-strict` enables stricter type checking. `make test` invokes unittest
-discovery. The current checkout contains no discovered regression tests; see the
-[acceptance results](project_management/acceptance_tests.md) for the fresh checks
-and remaining coverage. `make clean` removes Python bytecode and mypy caches.
+discovery in `tests/`, covering engine rules, configuration, startup, scores,
+assets and headless UI flows. The latest run discovers 109 test methods; it is
+not fully passing. Some tests still assume uncapped numeric settings; others
+deliberately exercise optional direct-API or injected-error cases. See the
+[latest acceptance status](project_management/acceptance_tests.md#latest-documentation-and-validation-status--2026-12-06)
+for results, stale-test assumptions and confirmed issues. `make clean` removes
+Python bytecode and mypy caches.
 
 Run checks against the final submission code. The
 [acceptance checklist](project_management/acceptance_tests.md) records release
@@ -130,12 +134,12 @@ produce warnings and fall back to defaults.
 | Key | Default | Accepted values / behavior |
 | --- | --- | --- |
 | `highscore_filename` | `"highscores.json"` | Nonblank path without a NUL character; relative to the launch directory |
-| `lives` | `3` | Integer of at least 1 |
-| `points_per_pacgum` | `10` | Non-negative integer |
-| `points_per_super_pacgum` | `50` | Non-negative integer |
-| `points_per_ghost` | `200` | Non-negative integer |
+| `lives` | `3` | Integer from 1 to 100 |
+| `points_per_pacgum` | `10` | Integer from 0 to 1000 |
+| `points_per_super_pacgum` | `50` | Integer from 0 to 1000 |
+| `points_per_ghost` | `200` | Integer from 0 to 1000 |
 | `seed` | `42` | Positive integer |
-| `level_max_time` | `90` | Integer of at least 1, in seconds, applied to every level |
+| `level_max_time` | `90` | Integer from 1 to 1000, in seconds, applied to every level |
 | `level` | Ten levels listed below | Nonempty array of objects with integer `width` and `height`, each from 4 to 35 |
 
 Booleans are not accepted as integer settings. Invalid level entries become
@@ -158,7 +162,7 @@ at their defaults:
 ```
 
 The subject suggests a `pacgum` count setting. The current parser accepts a
-non-negative `pacgum` value, but the engine does not use it: dots are placed in
+`pacgum` value from 0 to 1000, but the engine does not use it: dots are placed in
 reachable corridors. Power duration and ghost respawn delay are engine constants,
 not configuration keys.
 
@@ -233,9 +237,11 @@ distance from the player. Difficulty increases ghost chase accuracy and movement
 speed as levels progress.
 
 Collision handling checks overlapping positions before movement and after
-individual moves. Power pellets are processed before destination collisions, so
-the player can eat a ghost on the power-pellet cell. Eaten ghosts do not award
-points repeatedly. A separate death animation renders contact and disappearance
+individual moves. After a player step, contact is resolved before collecting
+the destination pellet. Entering a cell occupied by a chasing ghost costs a life
+and leaves its pellet untouched, including a power pellet. An already frightened
+ghost is edible before the pickup; invincibility prevents a chasing ghost from
+costing a life. Eaten ghosts do not award points repeatedly. A separate death animation renders contact and disappearance
 before gameplay resumes or the result screen appears.
 
 ## General Software Architecture
@@ -254,7 +260,7 @@ before gameplay resumes or the result screen appears.
 | `shell/screens/` | Menu, instructions, highscores, pause, result and name-entry screens |
 | `shell/highscores.py` | Leaderboard validation and JSON persistence |
 | `shell/resources.py` | Asset lookup for source runs and PyInstaller bundles |
-| unittest discovery | Makefile test target; regression files need re-establishing |
+| `tests/` | Unittest regressions, configuration/file checks, simulations and headless UI tests |
 
 `Renderer` owns an `Engine` during a game and a `HighscoreManager` for persistence.
 `Engine` owns a `Grid`, a `Player`, and four `Ghost` objects. The engine has no
@@ -338,11 +344,14 @@ integration issues, measured work windows and release follow-up.
 
 ### AI usage
 
-AI assisted with requirements/source review, repository analysis, documentation
-and temporary acceptance scripts. It also drafted typing, formatting, docstring
-and test-fixture changes during development support. Those proposed code/test
-changes are not part of the currently documented source revision `7a7c5e1`.
-The current documentation and temporary acceptance checks are AI-assisted.
+AI assisted with source review, repository analysis, documentation, regression
+tests, headless acceptance checks and test-fixture repairs. The working tree
+includes AI-assisted tests in `tests/` and 160 added production class/function
+docstrings. The documentation update checked that executable syntax was unchanged
+after ignoring docstrings and separately accounting for concurrent user timing
+edits. Historical commit attribution is kept separate from
+these working-tree additions; human review and understanding remain the team
+responsibility.
 
 See [team contributions](project_management/team_organization.md) for commit
 attribution.

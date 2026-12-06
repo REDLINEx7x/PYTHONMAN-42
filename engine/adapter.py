@@ -4,6 +4,7 @@ from engine.grid import Grid
 
 
 def _generate_grid(width: int, height: int, seed: int) -> Grid:
+    """Generate and validate a maze, wrapping failures in MazeAdapterError."""
     try:
         maze_gen = MazeGenerator(
             size=(width, height),

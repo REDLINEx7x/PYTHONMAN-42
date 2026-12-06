@@ -4,6 +4,8 @@ from .base_screen import BaseScreen
 
 class MenuScreen(BaseScreen):
 
+    """Display the main choices and return mouse hit regions."""
+
     def draw(
         self,
         selected_option: int,
@@ -11,6 +13,10 @@ class MenuScreen(BaseScreen):
         ghost_sprites: list[pygame.Surface],
         main_menu_image: pygame.Surface,
     ) -> tuple[list[pygame.Rect], pygame.Rect]:
+        """
+        Draw the selected menu option and return button and container
+        rectangles.
+        """
         screen_width, screen_height = self.screen.get_size()
 
         menu_font = pygame.font.Font(None, 36)

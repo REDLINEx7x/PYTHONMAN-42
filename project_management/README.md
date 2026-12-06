@@ -1,6 +1,6 @@
 # Project Management
 
-Team: **moamhouc and hiouzddou**. Updated **2026-12-05**.
+Team: **moamhouc and hiouzddou**. Updated **2026-12-06**.
 
 
 | Document | Purpose |
@@ -16,6 +16,19 @@ The work split uses the teammate names from the original A/B assignments:
 **A = moamhouc**, **B = hiouzddou**. It records planned responsibilities; the
 contribution table and acceptance results record actual work. The timeline
 contains the Gantt for the recorded development dates.
+
+## Current status
+
+The regression suite is present and discovers 109 test methods. The latest run
+is not fully passing; it includes stale numeric-limit assumptions and optional
+API checks outside the agreed defense scope. All 160 missing production
+docstrings have been added, and the current AST scan finds zero missing.
+README collision ordering and configuration limits now match the code.
+
+The [latest acceptance status](acceptance_tests.md#latest-documentation-and-validation-status--2026-12-06)
+is the source of truth for current validation. Packaging inputs, file robustness,
+small-screen layout and final release review remain open. Earlier dated results
+are retained as history rather than presented as current guarantees.
 
 ## One-minute tour
 

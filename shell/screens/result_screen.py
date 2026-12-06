@@ -5,6 +5,8 @@ from engine.gameengine import Engine
 
 class ResultScreen(BaseScreen):
 
+    """Display victory or defeat with the final score and Continue button."""
+
     def draw(
         self,
         won: bool,

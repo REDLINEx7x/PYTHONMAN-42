@@ -1,9 +1,327 @@
 # Acceptance Test Plan and Results
 
-## Current checkout audit — 2026-12-06
+## Subject v1.4 compliance review — 2026-12-06
 
-This section supersedes historical status claims below for the current working
-checkout. It is an audit, not a release approval. Production behavior was not
+Source of requirements: [pacman_subject.md](../pacman_subject.md), supplied for
+this review. This section supersedes older readiness claims below, especially
+claims that later maze seeds repeat or that packaging cannot run without an
+existing spec/itch manifest. Application source was not changed in this review.
+The build was executed in a temporary copy, not in the working repository.
+
+**Status key:** PASS = inspected implementation and/or observed check supports the
+requirement; PARTIAL = implemented with a demonstrated gap or limited validation;
+VERIFY = needs human/external evidence; INFO = explanatory or optional text, not
+an additional mandatory feature. PASS is scoped to the evidence listed and is
+not a guarantee for every platform, input, or execution path.
+
+### Fresh validation evidence
+
+- Required `make lint` and optional `make lint-strict` both pass: 43 files checked.
+- All 35 production Python files parse with Python 3.10 grammar. Runtime tests
+  used Python 3.13; a Python 3.10 runtime itself was not tested.
+- All production classes/functions have docstrings; no missing definitions found.
+- Current suite: 109 test methods, 99 passing and 10 with failures/errors.
+  Parameterized cases produce 12 assertion failures and 6 errors. This includes
+  stale numeric-limit expectations, direct API probes and synthetic runtime
+  exceptions; it is not a count of ten subject violations.
+- Current package script completed successfully in a temporary copy. It installs
+  dependencies, generates `PacMan.spec` with PyInstaller, and produces
+  `dist/PacMan-linux.zip`. ZIP integrity passed after extraction outside the repo.
+- Extracted `PacMan/PacMan`: no-argument usage and missing-config handling pass;
+  with `config.json`, dummy-display startup remained alive for four seconds with
+  no traceback. The process was then deliberately terminated. Full packaged
+  gameplay, physical-display behavior and platform launching remain unverified.
+- Artifact SHA-256:
+  `a98709b3a857d2845a1e139ef31077c2d278b319b091c469148be9fc93c0e763`.
+  This identifies the temporary audit build, not a published release.
+- Same seed/config produced identical first mazes; a sampled second level differed
+  between two new engines. Source confirms later seeds use `random.Random()`
+  without the fixed configuration seed.
+- Installed maze-package Python files exactly match the supplied wheel's Python
+  files. Assignment provenance and the evaluator's separately supplied wheel
+  require human confirmation.
+- A real startup using a temporary highscore JSON with a 10,000-digit integer
+  exited with a `ValueError` traceback. No application source was changed to
+  reproduce this failure.
+
+### I–II: introduction and AI instructions
+
+| Requirement / instruction | Status | Evidence or remaining action |
+| --- | --- | --- |
+| I: Pac-Man background and historical examples | INFO | Context, not requirements to recreate all original arcade details or its kill screen. |
+| II: use AI critically, reflect on outputs, understand and take responsibility for submitted work | VERIFY | AI-use disclosure exists; understanding and responsibility cannot be established by automated checks. Both teammates must explain their code. |
+| II: seek peer review and consider AI's limitations | VERIFY | Project documents describe a review process; an AI audit is not proof of human review. |
+| II: prompting, computational thinking, reasoning and professional communication outcomes | VERIFY | Learning outcomes assessed by discussion; not measurable as code feature checks. The chapter's good/bad examples are guidance, not extra software requirements. |
+
+### III: common instructions
+
+| ID / requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| III.1: Python 3.10 or later | PASS | Python project; `requires-python >=3.10`; 3.10 grammar check and 3.13 execution pass. Other runtimes unverified. |
+| III.1: flake8 standard | PASS | Repository flake8 passes through `make lint`. |
+| III.1: graceful exceptions; no unhandled review-time crashes | PARTIAL | Normal CLI/config/generator/file errors handled. Oversized integer in a score file causes a real startup traceback; see V.5. |
+| III.1: resource management and context managers | PASS | File I/O uses `with`; entry point calls `pygame.quit()` in `finally` after renderer startup. No network connections in game logic. Not a long-duration leak proof. |
+| III.1: type hints and required mypy flags | PASS | Required mypy and optional strict mode pass over 43 files. |
+| III.1: class/function docstrings documenting purpose and interfaces | PASS | Every production definition has a docstring; signatures carry parameter/return types. Human review of clarity remains useful; presence is not proof of semantic correctness. |
+| III.2: install target | PASS | `uv sync`; current packaging run exercised dependency installation in a temporary environment. |
+| III.2: run target | PASS | `uv run python pac-man.py $(FILE)` with config argument. Source/headless startup verified. |
+| III.2: debug target | PASS | Uses `python -m pdb` with script/config; command inspected. No interactive debugger session claimed. |
+| III.2: clean target | PASS | Removes bytecode/cache directories; inspected, not executed destructively against the working checkout. |
+| III.2: lint target and specified flags | PASS | Target includes flake8 and all required mypy flags; executed successfully. |
+| III.2: optional lint-strict | PASS | Target present and executed successfully. |
+| III.3: test programs and edge cases | PASS | Unittest suite present, with remaining failures explicitly recorded. Subject says tests are not submitted or graded; test count is development evidence, not a graded feature. |
+| III.3: .gitignore excluding Python artifacts | PASS | Excludes virtual environments and `__pycache__`, plus build/dist outputs. |
+| III.3: recommended virtual environment | PASS | Development and temporary build use isolated environments. |
+
+### IV: mandatory architecture and end-to-end application
+
+| Requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| Complete Python game using OOP and a simple graphical library | PASS | Engine/actor/screen classes with pygame-ce; pygame meets “MLX or similar.” |
+| Modular, reusable architecture | PASS | Separate engine, adapter, configuration, renderer, screen and persistence modules. |
+| JSON configuration with comments | PASS | Supported in `ConfigLoader`; full-line # and optional // comments. |
+| Robust no-crash handling | PARTIAL | See III.1/V.3/V.5; malformed leaderboard number remains a real file-input failure. |
+| External A-Maze-ing integration | PASS | Adapter calls supplied external package, not an in-project maze generator. |
+| Persistent highscores | PARTIAL | Normal save/reload works; malformed-number and interrupted-save robustness remain. |
+| Polished main/game/result UI | PARTIAL | All views and flows work headlessly; earlier screenshots show small-screen clipping/overlap. |
+| Evaluation cheat mode | PASS | Keyboard and mouse activation work; see VI.5. |
+| Gaming-platform deployment | VERIFY | No verified game-page/download URL or platform launch evidence supplied. Do not infer absence of a publication from missing evidence. |
+| Main menu → game → win/lose → name → main menu | PASS | Headless event-driven victory/defeat/name/save/menu tests pass. |
+
+### V: detailed specifications
+
+| ID / requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| V.1: `python3 pac-man.py config.json`; exactly one config argument | PASS | Argument count enforced; missing/extra arguments print usage. JSON content is parsed regardless of filename. Subject does not specify an exit status or a mandatory filename. |
+| V.1: clean missing-file/invalid-value/missing-key handling | PARTIAL | Missing file prints an error; ordinary invalid settings default. Missing keys default silently rather than logging the message required by V.3. |
+| V.2: JSON object, ignore full lines starting with # | PASS | Tests cover comments, indentation, CRLF and malformed JSON; // full-line comments also supported. Inline comments are optional and unsupported. |
+| V.2: document keys and robust defaults | PASS | README lists filenames, lives, rewards, seed, timeout and level dimensions/defaults. Current caps are documented. |
+| V.2: suggested key names/counts | INFO | Names and structure are explicitly indicative. A configurable pellet count is not mandatory. `pacgum` is accepted but unused and disclosed; changing/removing it is cleanup, not automatically a subject failure. |
+| V.3: invalid values → safe defaults, message, continue | PARTIAL | Type/range checks warn and fall back, including huge timeout values above 1000. Oversized JSON integer decoding raises ValueError before per-field validation; main prints an error and exits instead of continuing with defaults. |
+| V.3: missing values → defaults and message | PARTIAL | `ConfigLoader.parse({})` returns the defaults and ten levels but emits no message. Behavior is safe; literal missing-key logging is absent. |
+| V.3: ignore unknown keys | PASS | Unknown keys leave configuration unchanged; tested. |
+| V.3: defense config edits | PASS | Normal lives/time/reward/seed/dimension changes supported with explicit ranges. Not every arbitrary JSON file is safe, as above. |
+| V.4: assigned other-group generator, unmodified | PASS / VERIFY | Installed Python files match the bundled wheel; no replacement generator in engine. Confirm that this is the assigned group's wheel. |
+| V.4: adapt loader to package API; tolerate reinstallation | PASS | Adapter uses MazeGenerator API; fresh temporary install/build uses the local original wheel. Evaluator's independent copy still needs its own replay. |
+| V.4: PERFECT false | PASS | `_generate_grid` passes `perfect=False`. |
+| V.4: clean generator errors | PASS | Exceptions wrapped in MazeAdapterError, an EngineError caught by entry point. Failure-path tests pass. |
+| V.5: stored persistence and README explanation | PASS | Configurable JSON path; design and path semantics documented. |
+| V.5: robust missing/invalid/unreadable files | PARTIAL | Missing file, ordinary malformed JSON, wrong root type, invalid records, UTF-8 and permission cases handled. A 10,000-digit numeric score produces an uncaught ValueError at startup in tested Python. |
+| V.5: names max 10, alphanumeric/spaces | PASS | Manager validates length/content; UI filters input, permits spaces and limits to 10; blanks rejected. Unicode alphanumeric is allowed by the manager, ASCII input by UI; subject does not mandate Unicode input. |
+| V.5: nonnegative integer scores | PASS | Validation rejects negatives, floats, strings and booleans; normal zero/positive scores accepted. |
+| V.5: top ten with names and scores | PASS | Descending sort, truncation, ties and repeated loads tested. |
+| V.5: load at start and save at game end | PARTIAL | Loads at application startup; saves on name submission after win/loss. A storage error prints a warning but UI returns to menu; a failure after truncating the file can erase previous scores. |
+| V.5: name entry for win and lose | PASS | Both result flows lead to validated name entry. |
+| V.5: highscore display accessible from main menu | PASS | View Highscores opens the top-ten screen; subject also explicitly lists this submenu under VI.8. |
+
+### VI: gameplay
+
+| ID / requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| VI.1: generated walls/corridors | PASS | External generator plus validated Grid; generated dimensions and placement tested. |
+| VI.1: fixed first seed, randomly generated later levels | PASS | Level 1 uses config.seed; later seeds come from independently initialized `random.Random()`. Fresh sample verifies fixed first/random second behavior. Randomness does not imply guaranteed unique mazes. |
+| VI.1/VI.4: pacgums in most corridors | PASS | Places dots in reachable cells except player spawn and corner power-pellet cells. |
+| VI.1/VI.4: larger super-pacgums at four corners | PASS | Four reachable corners populated; renderer uses radius 7 vs radius 3 for regular dots. Earlier 42 size/seed placement cases pass. |
+| VI.1: four ghosts, one per corner | PASS | Four Ghost objects use grid corners; placement tests pass. |
+| VI.1/VI.2: player starts/respawns in middle | PASS with fallback | Default seeds 1, 42 and 999 start at the exact center; reset returns to that spawn. If the generator seals the center, implementation uses the nearest open cell. This is a practical fallback, not literal center for every possible generated maze. |
+| VI.2: movement through corridors, never walls | PASS | Shared can_move/open_neighbors validate movement; exhaustive small-grid/path cases pass. |
+| VI.2: four directions via arrows or WASD | PASS | All eight key mappings exercised; buffered turns supported. |
+| VI.2: starts with three lives | PASS | Default Config and supplied JSON use three. Configurable overrides are consistent with the suggested lives key. |
+| VI.2: dangerous contact loses a life | PASS | Collision checks before movement and after actor steps; chasing-ghost supergum collision correctly costs a life before pickup. |
+| VI.2: game over at zero lives | PASS | Engine GAME_OVER and UI result/name flow tested. |
+| VI.2: level won when all pellets eaten | PASS | Requires both regular and power-pellet sets empty. This treats super-pacgums as collectibles too. |
+| VI.2: game won after all levels | PASS | Last-level completion changes to GAME_WON; ten-level flow tested. |
+| VI.2/VI.4/VI.6: regular pellet awards X | PASS | Removes once and adds configured points. |
+| VI.2/VI.4/VI.6: power pellet awards Y and temporary edibility | PASS | Adds configured points and five-second frightened timer; eaten ghosts not revived by pickup. |
+| VI.2/VI.6: edible ghost awards Z | PASS | Frightened overlap awards points and changes to EATEN, avoiding repeat scoring. |
+| VI.3: autonomous movement through corridors | PASS | Timed ghost steps respect grid movement rules. |
+| VI.3: chase while not edible; behavior choice allowed | PASS | BFS toward player mixed with random movement; subject explicitly permits choosing chase behavior. |
+| VI.3: flee while edible | PASS | Chooses moves maximizing path distance, reversing when safer; dead-end/flee tests pass. Invincibility intentionally permits wandering as a cheat. |
+| VI.3: eaten ghosts respawn at corner after delay | PASS | Five-second countdown returns home; respawn/edibility boundary tests pass. |
+| VI.5: useful evaluation cheats | PASS | Keys 1–6 and mouse rows work during active play. Specific features below are suggestions, but all are implemented. |
+| VI.5: invincibility | PASS | Prevents chasing-ghost life loss; timeout remains separate. |
+| VI.5: skip level | PASS | Clears pellets and enters completion; renderer advances or shows victory. |
+| VI.5: freeze ghosts | PASS | Stops movement, preserves collision/respawn/timer handling. |
+| VI.5: extra lives | PASS | Adds a life up to nine; not required to override arbitrary higher configured lives. |
+| VI.5: speed boost | PASS | Halves player step duration; movement tests pass. |
+| VI.5: other useful features | INFO | Reset cheats provided; no other specific cheat is mandated. |
+| VI.6: score never decreases | PASS | Score changes are additions and persists between levels; randomized invariant checks pass. Configured zero rewards are allowed by the parser. |
+| VI.7: at least ten levels | PASS | Default/supplied config has ten; parsed short lists padded to ten. |
+| VI.7: per-level time limit | PASS | Configured level timeout counts down during play and resets per level. |
+| VI.7: chosen timeout consequence | PASS | Costs one life and resets actors/time if lives remain; permitted by subject. |
+| VI.7: advance on completion, retain score/lives | PASS | continue_game/load_level preserve both counters; tested. |
+| VI.7: end after last level or last life | PASS | Both terminal states and result flows implemented/tested. |
+| VI.7: pause and resume | PASS | P toggles state; no engine/respawn/countdown advancement while paused. |
+| VI.7: final score and name entry for either ending | PASS | Result screen and subsequent entry view show final score. |
+| VI.7: return to main menu after ending | PASS | Returns following score submission; name-entry Esc also returns. |
+
+Collision ordering on a supergum is not explicitly specified by this subject.
+The implemented collision-first behavior is the user's chosen rule and is not a
+subject violation. The one-frame ghost-accumulator reset discrepancy and delayed
+invincible/power-pellet overlap are minor behavior concerns, not evidence that
+the subject's basic collision/scoring rules are absent.
+
+### VI.8: required UI views and information
+
+| Requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| Main-menu Start Game | PASS | Creates fresh engine and enters playing. |
+| Main-menu View Highscores, top ten names/scores | PASS | Navigation and sorted score screen tested. |
+| Main-menu Instructions with rules/controls | PARTIAL | Content exists, but the fixed-height panel clips at 1280×720. |
+| Main-menu Exit | PASS | Quit option, Esc and window close end loop; entry point cleans up. |
+| Always-visible gameplay score, lives, level and time | PASS / PARTIAL | HUD draws all four every game frame; full UI readability across displays remains limited by layout issues. |
+| Pause resume control | PASS | P resumes; pause overlay explains it. Clickable pause buttons are not explicitly required. |
+| Pause return-to-menu control | PASS | Esc returns to main menu. |
+| Game-over final score and highscore-name prompt | PASS | Result shows score and Continue, followed by name entry. |
+| Victory final score, congratulation and name prompt | PASS | Victory text and final score, followed by name entry. |
+| Overall polished graphical interface (IV) | PARTIAL | At 800×600 radar labels overlap and power labels clip. At 720p leaderboard/footer placement overlaps. Physical-display validation still required. |
+
+### VII: packaging and platform delivery
+
+| Requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| Installable/launchable free unlisted/private build on a public platform | VERIFY | Local package now builds; no verified platform page/download/Play action supplied. |
+| Fully functional packaged game | PARTIAL | Build, CRC, extracted CLI and four-second startup pass. Full packaged gameplay and target-machine testing remain. |
+| Minimal in-package controls/options/configuration instructions | PARTIAL | README is included and contains controls/configuration. Its packaging instructions still name `pac-man` and the old ZIP/spec/manifest workflow; actual executable is `PacMan` and ZIP is `PacMan-linux.zip`. INSTRUCTIONS.txt is not copied and also names the old executable. Correct the packaged launch instructions. |
+| Full source and packaging script/spec in repository root | PASS for working tree | Source and root `package.sh` exist; current script generates its spec automatically. Subject does not demand a prewritten spec or a specifically named `.itch.toml`. Ensure the actual final source changes are committed/pushed. |
+| Ability to regenerate during review | PASS locally | Actual `bash package.sh` completed in a temporary source copy. Dependency access and installed system/build tools are still environment prerequisites. |
+
+A platform launch configuration or wrapper supplying `config.json` may be needed
+for the platform's Play button. A `.itch.toml` file is one solution, not a named
+subject requirement. Running the executable with no arguments currently prints
+usage and exits, as expected from the CLI contract.
+
+### VIII–IX: management and README
+
+| Requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| VIII: structured process evidence in dedicated subdirectory | PASS | project_management/ contains work split, timeline, decisions/risks, team organization, blockers and acceptance results. |
+| VIII examples: timeline/Gantt/Kanban and actual-versus-plan progress | PASS / PARTIAL | All present; current seed/build status in older records is stale after recent source changes. Examples are not separate mandatory document filenames. |
+| VIII examples: project choices, risk analysis and mitigation | PASS | decisions_and_risks.md covers architecture and risks; readiness entries need synchronization with this review. |
+| VIII examples: team roles/contributions/decisions/issues | PASS / VERIFY | work_split.md/team_organization.md and commit references present; actual human agreements/reviews need team confirmation. |
+| VIII examples: acceptance features/bugs/fixes and blockers | PASS | Acceptance reports and blockers exist, with historical status separated; latest compliance evidence is this matrix. |
+| IX: README at root, English, exact italicized first-line attribution | PASS | Required first line names moamhouc and hiouzddou; document is in English. |
+| IX: Description | PASS | Game purpose and overview present. |
+| IX: Instructions: install/compile/run | PARTIAL | Source installation/run documented correctly. Packaged executable/build names and workflow are outdated. |
+| IX: Resources and specific AI-use disclosure | PASS | References and AI-assisted review/test/docstring tasks disclosed. |
+| IX: Configuration structure and defaults | PASS | Keys, comments, ranges, defaults and level dimensions documented. |
+| IX: Highscore behavior and storage rationale | PASS | JSON choice, validation, sorting, paths and submission explained. |
+| IX: Maze Generation and external package integration | PARTIAL | Adapter/API documented, but README still says later RNG is initialized with the fixed seed and repeats. Current code uses random.Random() and does not repeat a fixed sequence. |
+| IX: Implementation technical summary | PASS | Discrete movement, BFS, snapshots, scoring, timing and collision-first pickup behavior described. |
+| IX: General Software Architecture | PASS | Engine/shell/modules and data flow documented. |
+| IX: Project Management overview and directory link | PASS | Present and linked. |
+
+### X: submission and review
+
+| Requirement | Status | Evidence or remaining action |
+| --- | --- | --- |
+| Submit in Git repository; only repository work reviewed; filenames correct | VERIFY | Working tree has uncommitted changes and the subject file is untracked. Ensure intended source/docs/build script are included in the final pushed revision. Temporary audit ZIP is not automatically a submission. Tests are development-only according to III.3. |
+| Possible brief code modification during review | VERIFY | The supplied Chapter X explicitly says this may be requested. Prepare to explain and make a small change if your evaluator asks; the chapter does not guarantee such a task. This is separate from testing ordinary user/file inputs. |
+
+### Priorities based on the actual subject
+
+1. Fix the file-reachable oversized-integer leaderboard crash (III.1, IV, V.5).
+   Make malformed configuration decoding fall back and continue where V.3 asks.
+2. Preserve existing scores on write failure and make failure visible at submission
+   (V.5 robustness); the disk-full path was fault-injected, not observed in normal
+   play, so distinguish it from the directly reproduced startup crash.
+3. Correct small-screen clipping/readability and inspect the real display (IV,
+   VI.8). The subject specifies no exact minimum resolution.
+4. Update README seed behavior and actual package launch/build instructions, then
+   rebuild so the corrected instructions are inside the ZIP (VII, IX).
+5. Verify the free private/unlisted platform build, its download and launch path,
+   and a complete packaged playthrough (IV, VII).
+6. Add a clear missing-value/default diagnostic if following V.3's logging clause
+   literally. Align stale numeric tests; do not misclassify safe new upper bounds
+   as application failures.
+7. Finalize/push the intended repository contents and complete human understanding,
+   peer review and preparation for the possible Chapter X modification task.
+
+Not mandatory features: a configured number of pacgums, hunter-count difficulty,
+particular random ghost personalities, inline JSON comments, a particular manifest
+filename, strict-mode success (although it passes), or guaranteed distinct random
+mazes. Direct NaN injection, direct Config construction and artificial runtime
+exceptions are not normal gameplay/configuration reproductions and are not listed
+as demonstrated defense failures here.
+
+---
+
+
+<a id="latest-documentation-and-validation-status--2026-12-06"></a>
+
+## Earlier documentation and validation status — 2026-12-06
+
+This was the status at the documentation update; the subject review above now
+supersedes it. The earlier audits below are historical evidence,
+not proof that the latest working tree passes. Defense scope assumes unchanged
+source code: evaluation uses configuration/highscore files, gameplay input,
+installation and the runtime environment.
+
+### Completed in this update
+
+- Added all 160 missing production class/function docstrings, including nested
+  drawing helpers. An AST scan now finds zero missing across the 35 production
+  Python files. Existing docstrings were retained.
+- Updated README collision ordering, test instructions, configuration limits and
+  AI disclosure, and refreshed the project status, risk register and release board.
+- Compared executable ASTs before/after with docstrings removed. The only
+  executable differences were the concurrent user timing edits listed below;
+  the docstring additions themselves do not change game logic.
+- Preserved existing timing settings and user changes, including score data.
+
+### Current test status and limits
+
+The current constants are `MAX_DT = 0.1` and `PLAYER_INTERVAL = 0.2`. During
+this documentation task they changed from 0.2/0.3 back to 0.1/0.2; those user
+edits were preserved. JSON parsing now accepts lives 1–100, reward values
+0–1000 and level time 1–1000. The numeric validation matrix still expects
+uncapped positive integers and needs alignment with these limits.
+
+The latest run discovers **109 test methods**: **99 pass; 10 contain
+failures/errors**. Unittest reports **12 assertion failures and 6 errors**,
+including parameterized subcases. The initial run with the previous timing
+values reported 91 passing methods; that difference is attributable to the
+timing edits, not the docstrings. `make lint` passes, including mypy on 43 files.
+The regression suite is still not fully passing.
+
+| Classification | Current interpretation / next action |
+| --- | --- |
+| Collision behavior | The engine checks contact before destination pickups. A dangerous ghost on a supergum costs a life and leaves the pellet there; already frightened ghosts remain edible. The regression for this collision passes with the current timing constants. |
+| Stale tests | Align the numeric validation matrix with the current maximum values. Keep movement tests tied to the documented constants when those settings change. |
+| Resolved by existing code changes | Huge timeout integers above 1000 fall back to the default before float conversion. The previous timeout-overflow reproduction no longer fails. This update did not implement that fix. |
+| File-reachable robustness | Oversized JSON integers still escape configuration/highscore parsing. In the tested Python environment, a 10,000-digit score causes a startup error. Ordinary values are not affected. |
+| Storage failure | A write error after opening the score file can erase the previous leaderboard. The test injects disk-full behavior; use atomic replacement and visible failure feedback. |
+| Gameplay timing | Current tests still reproduce a one-frame ghost-timer advance after player death and delayed edible-overlap resolution with invincibility. These are small timing issues; the former does not establish an extra death. |
+| Optional API checks, outside defense scope | NaN passed directly to `dt_update()` and `Config(level_max_time=123)` constructed directly are not reachable through the normal clock/config-file path. They are not defense blockers. Embedded-NUL filenames are also an API-only case. |
+| Synthetic runtime-error test | Exceptions injected into `Renderer.run()` demonstrate handler coverage only; no normal gameplay/config-file trigger was established. Do not label this a confirmed defense failure. |
+| UI | Earlier screenshots show instructions/leaderboard clipping at 720p and panel overlap at 800×600. Layout fixes and a physical-display review remain open. |
+| Packaging | `package.sh` still references absent `pac-man.spec` and `.itch.toml`; restore matching inputs, rebuild, extract and retest. |
+
+Earlier passing clean-install, asset, maze and UI checks remain recorded below,
+with normal timing-dependent regressions rerun under the restored constants.
+The current test run is not a fresh coverage measurement. No claim of exhaustive behavior or platform
+coverage is made.
+
+### Release work remaining
+
+1. Align numeric-boundary regression expectations with current limits and rerun.
+2. Fix reproducible file-parsing and failed-save handling, then retest those cases.
+3. Correct smaller-display layout and perform a human keyboard/mouse playthrough.
+4. Restore packaging inputs, verify an extracted build and the hosted download.
+5. Keep tests and docstrings in the final submission and complete human review.
+
+Run `make test` and `make lint` with the environment activated. API-only and
+fault-injection tests remain visible in the suite; a failure is not automatically
+a defense-reachable bug.
+
+---
+
+
+## Earlier audit snapshot — 2026-12-06
+
+This snapshot records the earlier audit before the movement timings and numeric
+limits changed. The latest status above supersedes its current-status claims.
+It is an audit, not a release approval. Production behavior was not
 changed during this audit; the pre-existing collision-order edit was preserved.
 
 ### Work completed
@@ -46,7 +364,7 @@ and package initializers contain no executable game behavior. Subprocess and
 separate visual probes are not included in those percentages. Executed lines can
 still be wrong, as the failing tests demonstrate.
 
-### Confirmed fixes needed, in priority order
+### Findings recorded in the earlier audit
 
 1. **Release build blocked:** restore/recreate the missing specification and
    itch manifest, then build and test a newly extracted archive. `package.sh`
@@ -87,11 +405,10 @@ still be wrong, as the failing tests demonstrate.
 
 ### Finish or decide before release
 
-- Update README claims that no tests exist and that supergums precede destination
-  collisions. Update the acceptance matrix, Kanban and AI-use statement to reflect
-  the actual submitted tests/code rather than historical revision claims.
-- Add missing production docstrings: AST inspection finds **160 classes/functions**
-  without one. Passing flake8/mypy does not establish this documentation rule.
+- Documentation refresh: completed in the later update above; retain this list
+  as a record of the earlier audit.
+- Production docstrings: the earlier scan found 160 missing; all 160 are now
+  documented and the latest AST scan finds none missing.
 - Decide whether subsequent levels must differ across new games. The separate
   maze RNG is seeded with the fixed config seed, so level 2 repeats across new
   games with identical settings; reproduced directly and documented in README.

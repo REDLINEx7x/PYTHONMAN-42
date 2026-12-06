@@ -4,6 +4,8 @@ from .base_screen import BaseScreen
 
 class InstructionsScreen(BaseScreen):
 
+    """Display the mission, movement controls, and special abilities."""
+
     def draw(
         self,
         pacman_sprite: pygame.Surface,
@@ -142,6 +144,9 @@ class InstructionsScreen(BaseScreen):
         key_gap = 6
 
         def draw_key(label: str, center_x: int, y: int) -> None:
+            """
+            Draw a labeled keyboard key centered at the requested position.
+            """
             rect = pygame.Rect(
                 center_x - key_size // 2,
                 y,
