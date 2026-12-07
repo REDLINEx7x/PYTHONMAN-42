@@ -167,7 +167,6 @@ class Ghost:
     def ghost_die(self) -> None:
         """Mark the ghost eaten and start its respawn countdown."""
         self.change_state(GhostState.EATEN)
-        # self.position = self.home_corner
         self.respawn_timer = RESPAWN_DELAY
 
     def tick_respawn(self, dt: float, is_edible: bool) -> None:

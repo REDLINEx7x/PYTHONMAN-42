@@ -134,7 +134,6 @@ class ConfigLoader:
             ("points_per_pacgum", 0, MAX_POINTS_PER_PACGUM),
             ("points_per_super_pacgum", 0, MAX_PONTS_PER_SUPER_PACGUME),
             ("points_per_ghost", 0, MAX_POINTS_PER_GHOSTS),
-            ("pacgum", 0, MAX_POINTS_PER_PACGUM),
             ("level_max_time", 1, LEVEL_MAX_TIME),
         )
 

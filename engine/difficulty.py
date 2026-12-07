@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-import math
 from typing import Final
 
 EASIEST_ACCURACY: Final[float] = 0.25
@@ -9,17 +8,12 @@ EASIEST_GHOST_STEP_TIME: Final[float] = 0.35
 HARDEST_GHOST_STEP_TIME: Final[float] = 0.2
 GHOST_STEP_FLOOR: Final[float] = 0.12
 
-EASIEST_HUNTERS: Final[int] = 1
-HARDEST_HUNTERS: Final[int] = 4
-
-
 @dataclass(frozen=True)
 class DifficultyProfile:
     """Read-only difficulty settings for a single level."""
 
     accuracy: float
     ghost_step_time: float
-    hunters: int
 
 
 def _lerp(start: float, end: float, progress: float) -> float:
@@ -45,13 +39,7 @@ def compute_difficulty_profile(
     )
     ghost_step_time = max(GHOST_STEP_FLOOR, raw_step_time)
 
-    raw_hunters = _lerp(
-        float(EASIEST_HUNTERS), float(HARDEST_HUNTERS), progress
-    )
-    hunters = max(1, min(4, math.floor(raw_hunters + 0.5)))
-
     return DifficultyProfile(
         accuracy=accuracy,
         ghost_step_time=ghost_step_time,
-        hunters=hunters,
     )

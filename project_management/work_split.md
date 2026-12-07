@@ -1,7 +1,13 @@
 # Pac-Man Work Split
 
-Plan date: **October 27, 2026**
+Reported plan date: **October 27, 2026**
 Team: **moamhouc and hiouzddou**
+
+Source note: this is an edited account. The earliest recoverable Git version is
+`6d72bed98f3f9fe5a5e08944e7db9f11e027577f` (2026-12-05), already in this
+edited form; it does not independently verify the October 27 date. The untouched
+original has not been located. Add it as `work_split_original.md` when recovered;
+do not substitute a copy of this rewrite as original evidence.
 
 We split the work into two layers so we could develop the game in parallel.
 moamhouc would handle the game rules and engine. hiouzddou would handle the
@@ -49,19 +55,6 @@ The initial graphics choice in the note was MLX. The implementation later used
 pygame-ce. Packaging was assigned to hiouzddou in this plan; the first packaging
 commit was made by moamhouc.
 
-## Shared documentation
-
-Each person would explain the part they worked on, with both reviewing the
-shared sections.
-
-| Document or section | Planned responsibility |
-| --- | --- |
-| README: configuration, highscores and instructions | hiouzddou |
-| README: maze generation, implementation and architecture | moamhouc |
-| README: description, resources, AI use and project management | Both |
-| Timeline and Kanban | Both, with one person maintaining updates |
-| Risks and acceptance tests | Both, with the other person maintaining updates |
-| Contributions and blockers | Both |
 
 ## Interface between the layers
 
@@ -82,12 +75,3 @@ for rendering.
 
 A temporary state object would let the shell be developed before the engine was
 complete. The engine could be checked independently of the window.
-
-## Work sequence and review
-
-The note suggested an 18-day sequence, with days 3–12 spent working in parallel
-and shared stages for integration and review. We did not set fixed calendar
-phase deadlines. Actual dates are recorded in the timeline.
-
-The plan also included regular walkthroughs of each other's code so both of us
-could explain the whole program and handle a small change during the defense.
