@@ -8,6 +8,7 @@ EASIEST_GHOST_STEP_TIME: Final[float] = 0.35
 HARDEST_GHOST_STEP_TIME: Final[float] = 0.2
 GHOST_STEP_FLOOR: Final[float] = 0.12
 
+
 @dataclass(frozen=True)
 class DifficultyProfile:
     """Read-only difficulty settings for a single level."""

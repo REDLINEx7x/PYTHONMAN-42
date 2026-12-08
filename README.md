@@ -348,7 +348,7 @@ argument prints the usage line. PyInstaller does not cross-compile, so build the
 Linux package on Linux. See the
 [PyInstaller manual](https://pyinstaller.org/en/stable/).
 
-Unlisted build: **[itch.io page: https://hicham-ouzddou.itch.io/pac-man-42]** (password: pacman).
+Unlisted build: **[itch.io page: https://hicham-ouzddou.itch.io/pacman]** (password: pacman).
 
 ## Project Management
 

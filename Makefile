@@ -8,9 +8,6 @@ MYPY_EXCLUDE = '(^|/)(\.env|\.venv|venv|\.vscode|__pycache__|\.mypy_cache|\.git|
 install:
 	@uv sync
 
-test:
-	@$(PYTHON) -m unittest discover -s tests -v
-
 run:
 	@$(PYTHON) pac-man.py $(FILE)
 

@@ -15,8 +15,8 @@ uv run pyinstaller \
     pac-man.py
 
 cp config.json dist/PacMan/
-cp README.md dist/PacMan/
+cp INSTRUCTIONS.txt dist/PacMan/
 
 cd dist
 
-zip -r PacMan-linux.zip PacMan
+zip -r PacMan.zip PacMan
