@@ -16,7 +16,7 @@ class HighscoresScreen(BaseScreen):
         Draw up to ten sorted scores, podium icons, and an empty-list
         fallback.
         """
-        screen_width, screen_height = self.screen.get_size()
+        screen_width = self.screen.get_width()
 
         # Actual saved scores, highest first
         scores = sorted(
@@ -65,11 +65,11 @@ class HighscoresScreen(BaseScreen):
 
         # Main leaderboard container
         board_width = min(850, screen_width - 60)
-        board_height = min(650, screen_height - 210)
+        board_height = 650
 
         board = pygame.Rect(
             (screen_width - board_width) // 2,
-            235,
+            205,
             board_width,
             board_height,
         )
@@ -190,6 +190,11 @@ class HighscoresScreen(BaseScreen):
                     True,
                     color,
                 )
+                if player_name.get_width() > podium_width:
+                    player_name = pygame.transform.smoothscale(
+                        player_name,
+                        (podium_width, player_name.get_height()),
+                    )
                 self.screen.blit(
                     player_name,
                     player_name.get_rect(
@@ -331,7 +336,7 @@ class HighscoresScreen(BaseScreen):
             footer.get_rect(
                 center=(
                     screen_width // 2,
-                    screen_height - 160,
+                    board.bottom + 45,
                 )
             ),
         )

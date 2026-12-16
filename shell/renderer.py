@@ -85,9 +85,11 @@ class Renderer:
         )
         self.highscore_manager.load()
 
-        self.menu_screen = MenuScreen(self.screen)
-        self.highscores_screen = HighscoresScreen(self.screen)
-        self.instructions_screen = InstructionsScreen(self.screen)
+        # Lay out the three menu views in shared design coordinates.
+        self.menu_canvas = pygame.Surface((950, 1000), pygame.SRCALPHA)
+        self.menu_screen = MenuScreen(self.menu_canvas)
+        self.highscores_screen = HighscoresScreen(self.menu_canvas)
+        self.instructions_screen = InstructionsScreen(self.menu_canvas)
         self.pause_screen = PauseScreen(self.screen)
         self.result_screen = ResultScreen(self.screen)
         self.name_input_screen = NameInputScreen(self.screen)
@@ -158,19 +160,47 @@ class Renderer:
         else:
             self.screen.fill((8, 12, 24))
 
+    def _present_menu(self) -> pygame.Rect:
+        """Fit the foreground uniformly over the full-screen background."""
+        bounds = self.menu_canvas.get_rect().fit(self.screen.get_rect())
+        foreground = pygame.transform.smoothscale(
+            self.menu_canvas, bounds.size
+        )
+        self.screen.blit(foreground, bounds)
+        return bounds
+
     def draw_menu(self) -> None:
         """Draw menu choices and retain their mouse hit rectangles."""
-        self.menu_rects, self.menu_container_rect = self.menu_screen.draw(
+        self.menu_canvas.fill((0, 0, 0, 0))
+        buttons, container = self.menu_screen.draw(
             self.selected_option, self.game_renderer.pacman_sprite,
             self.game_renderer.ghost_sprites,
             self.game_renderer.assets.main_menu_image,
         )
 
+        bounds = self._present_menu()
+        width, height = self.menu_canvas.get_size()
+
+        def to_display(rect: pygame.Rect) -> pygame.Rect:
+            """Map both edges so adjacent pixel boundaries stay aligned."""
+            left = round(rect.left * bounds.width / width)
+            top = round(rect.top * bounds.height / height)
+            right = round(rect.right * bounds.width / width)
+            bottom = round(rect.bottom * bounds.height / height)
+            return pygame.Rect(
+                bounds.x + left, bounds.y + top, right - left, bottom - top
+            )
+
+        self.menu_rects = [to_display(button) for button in buttons]
+        self.menu_container_rect = to_display(container)
+
     def draw_highscores(self) -> None:
         """Draw the stored leaderboard with its podium icons."""
+        self.menu_canvas.fill((0, 0, 0, 0))
         self.highscores_screen.draw(
             self.highscore_manager, self.podium_icons,
         )
+        self._present_menu()
 
     def draw_name_input(self) -> None:
         """Draw score entry and retain cursor timing and button geometry."""
@@ -255,9 +285,11 @@ class Renderer:
 
     def draw_instructions(self) -> None:
         """Draw controls and game rules using the loaded actor sprites."""
+        self.menu_canvas.fill((0, 0, 0, 0))
         self.instructions_screen.draw(
             self.game_renderer.pacman_sprite, self.game_renderer.ghost_sprites,
         )
+        self._present_menu()
 
     def draw_pause(self) -> None:
         """Draw the pause overlay above the current game view."""

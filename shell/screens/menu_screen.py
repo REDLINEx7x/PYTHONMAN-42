@@ -26,7 +26,7 @@ class MenuScreen(BaseScreen):
         self.screen.blit(
             scaled,
             scaled.get_rect(
-                center=(screen_width // 2, screen_height // 5)
+                center=(screen_width // 2, screen_height // 6)
             ),
         )
 
@@ -161,7 +161,7 @@ class MenuScreen(BaseScreen):
         self.screen.blit(
             footer,
             footer.get_rect(
-                center=(screen_width // 2, screen_height - 160)
+                center=(screen_width // 2, container.bottom + 55)
             ),
         )
 
